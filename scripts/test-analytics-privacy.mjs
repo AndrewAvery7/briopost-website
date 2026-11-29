@@ -37,9 +37,10 @@ function runAnalytics(page, referrer = '') {
   const clarityQueue = ((window.clarity && window.clarity.q) || []).map(a => Array.from(a));
   const ahrefsTags = tags.filter(t => String(t.src).includes('analytics.ahrefs.com'));
   const metaTags = all.filter(src => String(src).includes('connect.facebook.net'));
+  const linkedinTags = all.filter(src => String(src).includes('snap.licdn.com'));
   const metaQueue = ((window.fbq && window.fbq.queue) || []).map(a => Array.from(a));
   const fire = (type, detail) => (listeners[type] || []).forEach(fn => fn({ detail }));
-  return { dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended, clarityTags, clarityQueue, masked, ahrefsTags, metaTags, metaQueue, fire, window };
+  return { dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended, clarityTags, clarityQueue, masked, ahrefsTags, metaTags, linkedinTags, metaQueue, fire, window };
 }
 function addresses(dataLayer) {
   const out = [];
@@ -138,6 +139,8 @@ function runWaitlist(page, storage) {
   const ok = runAnalytics('https://briopost.com/linkedin-carousel-maker/?utm_source=news');
   expect(ok.ahrefsTags.length === 1 && ok.ahrefsTags[0]['data-key'] === 'cykL+HN4kul55+9v04w7AA', 'Ahrefs tag not added once with its key');
   expect(ok.metaTags.length === 1, 'Meta Pixel script not added once');
+  expect(ok.window._linkedin_partner_id === '10483900' && ok.window._linkedin_data_partner_ids.includes('10483900'), 'LinkedIn partner ID not set');
+  expect(ok.linkedinTags.length === 1, 'LinkedIn Insight Tag script not added once');
   const q = ok.metaQueue.map(a => a.slice(0, 2).join(':'));
   expect(q[0] === 'set:autoConfig' && ok.metaQueue[0][2] === false, 'Meta autoConfig is not switched off first: ' + JSON.stringify(q));
   expect(q.indexOf('init:1479627704313393') > 0 && q.indexOf('track:PageView') > q.indexOf('init:1479627704313393'), 'Meta init/PageView order wrong: ' + JSON.stringify(q));
@@ -158,8 +161,29 @@ function runWaitlist(page, storage) {
   ];
   for (const [page, ref] of blocked) {
     const r = runAnalytics(page, ref);
-    expect(r.ahrefsTags.length === 0 && r.metaTags.length === 0 && !r.window.fbq && !r.window._linkedin_partner_id,
+    expect(r.ahrefsTags.length === 0 && r.metaTags.length === 0 && r.linkedinTags.length === 0 && !r.window.fbq && !r.window._linkedin_partner_id,
       'Ahrefs, Meta or LinkedIn loaded on ' + page + (ref ? ' (referrer ' + ref + ')' : ''));
+  }
+}
+
+// 6. No cookie or consent banner, ever, on briopost.com (owner decision 2026-11-29): no page or script may add one or
+// hold the trackers back behind a consent prompt.
+{
+  const { readdirSync, statSync } = await import('node:fs');
+  const BANNER = /cookie-?banner|consent-?banner|cookieconsent|cookiebot|onetrust|osano|termly|iubenda|klaro|tarteaucitron|cmp\.js|__tcfapi|gdpr-?banner|accept all cookies/i;
+  const skip = new Set(['.git', 'node_modules', 'legal', 'film']);
+  const files = [];
+  (function walk(dir) {
+    for (const name of readdirSync(dir)) {
+      if (skip.has(name)) continue;
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(html|js|mjs|css)$/.test(name) && !full.endsWith(join('scripts', 'test-analytics-privacy.mjs'))) files.push(full);
+    }
+  })(root);
+  for (const f of files) {
+    const m = readFileSync(f, 'utf8').match(BANNER);
+    expect(!m, 'consent banner found in ' + f.slice(root.length + 1) + ': ' + (m && m[0]));
   }
 }
 
@@ -167,4 +191,4 @@ if (problems.length) {
   console.error('Analytics privacy test failed:\n  - ' + problems.join('\n  - '));
   process.exit(1);
 }
-console.log('Analytics privacy test passed (invite, token, email and unknown fields never reach Google Analytics; Clarity skips private pages and masks every form, text box and tool; Ahrefs, Meta and LinkedIn skip private pages and Meta gets no form details).');
+console.log('Analytics privacy test passed (invite, token, email and unknown fields never reach Google Analytics; Clarity skips private pages and masks every form, text box and tool; Ahrefs, Meta and LinkedIn skip private pages and Meta gets no form details; no consent banner anywhere).');
