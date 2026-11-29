@@ -338,6 +338,7 @@
   var AHREFS_KEY = "cykL+HN4kul55+9v04w7AA";       // Ahrefs > Briopost project > Settings > Web Analytics
   var META_PIXEL_ID = "1479627704313393";           // Meta Events Manager > dataset "Briopost website"
   var LINKEDIN_PARTNER_ID = "10483900";                     // LinkedIn Campaign Manager > Briopost LLC > Insight Tag
+  var LINKEDIN_WAITLIST_CONVERSION = 30878572;              // LinkedIn conversion "Briopost beta sign-up (website)" (Lead)
   // Fields whose value is private. A page whose address or referrer has any of them loads none of these tools.
   var PRIVATE_FIELDS = ['token', 'invite', 'email', 'code', 'key'];
 
@@ -384,6 +385,7 @@
     var d = e.detail || {};
     if (d.action !== 'joined' || d.status !== 'check_email') return;
     try { if (useMeta) w.fbq('track', 'Lead'); } catch (err) { /* tracking must never break the page */ }
+    try { if (useLinkedIn) w.lintrk('track', { conversion_id: LINKEDIN_WAITLIST_CONVERSION }); } catch (err) { /* same */ }
   });
 
   var added = false;
