@@ -317,3 +317,94 @@
   if (document.readyState === 'complete') afterPaint();
   else window.addEventListener('load', afterPaint);
 })();
+
+/* Ahrefs Web Analytics, the Meta Pixel and the LinkedIn Insight Tag (owner decision 2026-11-29, same as promptspend.com).
+   - Ahrefs Web Analytics counts visits without cookies: the page address and title, the referring site, language, screen
+     size, browser and device, approximate country and outbound link clicks. Project "Briopost" in Ahrefs.
+   - The Meta Pixel (dataset "Briopost website", business portfolio Briopost LLC) and the LinkedIn Insight Tag (ad account
+     Briopost LLC) let Briopost show its own ads on Facebook, Instagram and LinkedIn to people who visited briopost.com, and
+     count sign-ups that came from those ads. Meta sets the _fbp cookie on briopost.com (90 days) and _fbc after an ad
+     click; LinkedIn and Meta also use their own cookies on their own websites.
+   - Live site only (briopost.com); ?ads_debug=1 forces them elsewhere for a test.
+   - Never on a page whose address or referrer carries a private field (a confirm/unsubscribe token, a beta tester's
+     invite code, an email address): these tools record the address as it is, so skipping the page is the only safe way.
+   - Nothing a visitor types is sent: Meta's automatic set-up (which reads buttons and page details) is switched off, the
+     pixel gets no customer details (no advanced matching), and a sign-up sends only the event name, never the form.
+   - An empty ID switches that tool off.
+   Every script loads after the page has loaded and painted, so none of them slows the first view. */
+(function () {
+  'use strict';
+  // Public by design: each one is in the tag's own address or code.
+  var AHREFS_KEY = "cykL+HN4kul55+9v04w7AA";       // Ahrefs > Briopost project > Settings > Web Analytics
+  var META_PIXEL_ID = "1479627704313393";           // Meta Events Manager > dataset "Briopost website"
+  var LINKEDIN_PARTNER_ID = "";                     // LinkedIn Campaign Manager > Briopost LLC > Insight Tag
+  // Fields whose value is private. A page whose address or referrer has any of them loads none of these tools.
+  var PRIVATE_FIELDS = ['token', 'invite', 'email', 'code', 'key'];
+
+  var params;
+  try { params = new URLSearchParams(location.search); } catch (e) { return; }
+  var debug = params.get('ads_debug') === '1';
+  if (!/(^|\.)briopost\.com$/.test(location.hostname) && !debug) return;
+
+  function hasPrivate(href) {
+    if (!href) return false;
+    var u;
+    try { u = new URL(href, location.href); } catch (e) { return true; }
+    if (/@|%40/.test(u.search + u.hash)) return true;
+    var hash = new URLSearchParams(u.hash.replace(/^#/, ''));
+    return PRIVATE_FIELDS.some(function (k) { return u.searchParams.has(k) || hash.has(k); });
+  }
+  if (hasPrivate(location.href) || hasPrivate(document.referrer)) return;
+
+  var w = window;
+  var useAhrefs = /^[A-Za-z0-9+\/=]{10,40}$/.test(AHREFS_KEY);
+  var useMeta = /^\d{10,20}$/.test(META_PIXEL_ID);
+  var useLinkedIn = /^\d{4,12}$/.test(LINKEDIN_PARTNER_ID);
+  if (!useAhrefs && !useMeta && !useLinkedIn) return;
+
+  if (useMeta) {
+    var fbq = w.fbq = w.fbq || function () { fbq.callMethod ? fbq.callMethod.apply(fbq, arguments) : fbq.queue.push(arguments); };
+    if (!w._fbq) w._fbq = fbq;
+    fbq.push = fbq; fbq.loaded = true; fbq.version = '2.0'; fbq.queue = fbq.queue || [];
+    // No automatic button and page-detail collection, and no customer details: only the events below.
+    fbq('set', 'autoConfig', false, META_PIXEL_ID);
+    fbq('init', META_PIXEL_ID);
+    fbq('track', 'PageView');
+  }
+  if (useLinkedIn) {
+    w._linkedin_partner_id = LINKEDIN_PARTNER_ID;
+    w._linkedin_data_partner_ids = w._linkedin_data_partner_ids || [];
+    w._linkedin_data_partner_ids.push(LINKEDIN_PARTNER_ID);
+    w.lintrk = w.lintrk || function (a, b) { w.lintrk.q.push([a, b]); };
+    w.lintrk.q = w.lintrk.q || [];
+  }
+
+  // A confirmed beta tester sign-up (assets/waitlist.js) counts as a lead for the ads: the event name only.
+  document.addEventListener('briopost:waitlist', function (e) {
+    var d = e.detail || {};
+    if (d.action !== 'joined' || d.status !== 'check_email') return;
+    try { if (useMeta) w.fbq('track', 'Lead'); } catch (err) { /* tracking must never break the page */ }
+  });
+
+  var added = false;
+  function addScript(src, extra) {
+    var tag = document.createElement('script');
+    tag.async = true;
+    tag.src = src;
+    if (extra) extra(tag);
+    document.head.appendChild(tag);
+  }
+  function addTags() {
+    if (added) return;
+    added = true;
+    if (useAhrefs) addScript('https://analytics.ahrefs.com/analytics.js', function (t) { t.setAttribute('data-key', AHREFS_KEY); });
+    if (useMeta) addScript('https://connect.facebook.net/en_US/fbevents.js');
+    if (useLinkedIn) addScript('https://snap.licdn.com/li.lms-analytics/insight.min.js');
+  }
+  function afterPaint() {
+    if (window.requestIdleCallback) window.requestIdleCallback(addTags, { timeout: 2000 });
+    else setTimeout(addTags, 1);
+  }
+  if (document.readyState === 'complete') afterPaint();
+  else window.addEventListener('load', afterPaint);
+})();

@@ -17,14 +17,16 @@ const expect = (ok, what) => { if (!ok) problems.push(what); };
 
 function runAnalytics(page, referrer = '') {
   const all = [];
+  const tags = [];
   const masked = [];
+  const listeners = {};
   const window = { addEventListener() {}, removeEventListener() {}, requestIdleCallback: fn => fn() };
   const document = {
     referrer,
     readyState: 'complete',
-    createElement: () => ({}),
-    head: { appendChild: s => all.push(s.src) },
-    addEventListener() {},
+    createElement: () => ({ setAttribute(k, v) { this[k] = v; } }),
+    head: { appendChild: s => { all.push(s.src); tags.push(s); } },
+    addEventListener: (type, fn) => { (listeners[type] = listeners[type] || []).push(fn); },
     querySelectorAll: sel => [{ setAttribute: (k, v) => masked.push([sel, k, v]) }],
     body: { hasAttribute: () => false },
   };
@@ -33,7 +35,11 @@ function runAnalytics(page, referrer = '') {
   const appended = all.filter(src => src.includes('googletagmanager.com'));
   const clarityTags = all.filter(src => src.includes('clarity.ms'));
   const clarityQueue = ((window.clarity && window.clarity.q) || []).map(a => Array.from(a));
-  return { dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended, clarityTags, clarityQueue, masked };
+  const ahrefsTags = tags.filter(t => String(t.src).includes('analytics.ahrefs.com'));
+  const metaTags = all.filter(src => String(src).includes('connect.facebook.net'));
+  const metaQueue = ((window.fbq && window.fbq.queue) || []).map(a => Array.from(a));
+  const fire = (type, detail) => (listeners[type] || []).forEach(fn => fn({ detail }));
+  return { dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended, clarityTags, clarityQueue, masked, ahrefsTags, metaTags, metaQueue, fire, window };
 }
 function addresses(dataLayer) {
   const out = [];
@@ -126,8 +132,39 @@ function runWaitlist(page, storage) {
   }
 }
 
+// 5. Ahrefs Web Analytics, the Meta Pixel and the LinkedIn Insight Tag: the live site only, never on a page with a private
+// field in its address or referrer, Meta's automatic set-up off before init, and a sign-up sends the event name only.
+{
+  const ok = runAnalytics('https://briopost.com/linkedin-carousel-maker/?utm_source=news');
+  expect(ok.ahrefsTags.length === 1 && ok.ahrefsTags[0]['data-key'] === 'cykL+HN4kul55+9v04w7AA', 'Ahrefs tag not added once with its key');
+  expect(ok.metaTags.length === 1, 'Meta Pixel script not added once');
+  const q = ok.metaQueue.map(a => a.slice(0, 2).join(':'));
+  expect(q[0] === 'set:autoConfig' && ok.metaQueue[0][2] === false, 'Meta autoConfig is not switched off first: ' + JSON.stringify(q));
+  expect(q.indexOf('init:1479627704313393') > 0 && q.indexOf('track:PageView') > q.indexOf('init:1479627704313393'), 'Meta init/PageView order wrong: ' + JSON.stringify(q));
+  expect(ok.metaQueue.every(a => a[0] !== 'init' || a.length === 2), 'Meta init must not carry customer details');
+  ok.fire('briopost:waitlist', { action: 'joined', status: 'check_email', form: 'hw-form', email: EMAIL, name: 'Sam' });
+  ok.fire('briopost:waitlist', { action: 'error', reason: 'x' });
+  const after = ok.window.fbq.queue.map(a => Array.from(a));
+  expect(after.filter(a => a[0] === 'track' && a[1] === 'Lead').length === 1, 'sign-up does not send exactly one Meta Lead');
+  expect(!JSON.stringify(after).includes(EMAIL) && !JSON.stringify(after).includes('Sam'), 'Meta receives form details');
+  const blocked = [
+    ['https://briopost.com/waitlist/confirm/?token=' + TOKEN, ''],
+    ['https://briopost.com/?ref=beta-testers&invite=' + INVITE, ''],
+    ['https://briopost.com/?email=' + encodeURIComponent(EMAIL), ''],
+    ['https://briopost.com/waitlist/#token=' + TOKEN, ''],
+    ['https://briopost.com/features/', 'https://briopost.com/?invite=' + INVITE],
+    ['https://example.com/', ''],
+    ['https://briopost.com.evil.test/', ''],
+  ];
+  for (const [page, ref] of blocked) {
+    const r = runAnalytics(page, ref);
+    expect(r.ahrefsTags.length === 0 && r.metaTags.length === 0 && !r.window.fbq && !r.window._linkedin_partner_id,
+      'Ahrefs, Meta or LinkedIn loaded on ' + page + (ref ? ' (referrer ' + ref + ')' : ''));
+  }
+}
+
 if (problems.length) {
   console.error('Analytics privacy test failed:\n  - ' + problems.join('\n  - '));
   process.exit(1);
 }
-console.log('Analytics privacy test passed (invite, token, email and unknown fields never reach Google Analytics; Clarity skips private pages and masks every form, text box and tool).');
+console.log('Analytics privacy test passed (invite, token, email and unknown fields never reach Google Analytics; Clarity skips private pages and masks every form, text box and tool; Ahrefs, Meta and LinkedIn skip private pages and Meta gets no form details).');
