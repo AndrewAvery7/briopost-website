@@ -163,7 +163,7 @@
   }, true);
   document.addEventListener('ended', function (e) { filmOnce(e, 'done', 'video_complete'); }, true);
 
-  // ----- Clicks: calls to action, PDF downloads, outside links, email links, the interactive sample -----
+  // ----- Clicks: calls to action, email links, the interactive sample (Google counts outside links and downloads) -----
   // Listened to on the way down (capture), before assets/sample/sample.js redraws the sample and replaces the clicked button.
   document.addEventListener('click', function (e) {
     var target = e.target;
@@ -217,14 +217,8 @@
       track('email_click', { link_location: where(link) });
       return;
     }
-    var dest;
-    try { dest = new URL(link.href, location.href); } catch (err) { return; }
-    if (/\.(pdf|csv|xlsx)$/i.test(dest.pathname)) {
-      var name = dest.pathname.split('/').pop();
-      track('file_download', { file_name: name, file_extension: name.split('.').pop().toLowerCase(), link_text: clean(link.textContent, 60), link_url: dest.href });
-    } else if (/^https?:$/.test(dest.protocol) && dest.hostname !== location.hostname) {
-      track('outbound_click', { link_domain: dest.hostname, link_url: dest.href, link_text: clean(link.textContent, 60), link_location: where(link) });
-    }
+    // Outbound links and file downloads are counted by Google Analytics' own Enhanced measurement (events "click" with
+    // outbound=true, and "file_download"), switched on 2026-11-29 to match promptspend.com, so this file no longer sends them.
   }, true);
 
   // ----- Questions opened on the home page -----
