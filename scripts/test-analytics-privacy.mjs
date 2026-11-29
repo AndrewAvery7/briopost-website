@@ -16,19 +16,24 @@ const problems = [];
 const expect = (ok, what) => { if (!ok) problems.push(what); };
 
 function runAnalytics(page, referrer = '') {
-  const appended = [];
+  const all = [];
+  const masked = [];
   const window = { addEventListener() {}, removeEventListener() {}, requestIdleCallback: fn => fn() };
   const document = {
     referrer,
     readyState: 'complete',
     createElement: () => ({}),
-    head: { appendChild: s => appended.push(s.src) },
+    head: { appendChild: s => all.push(s.src) },
     addEventListener() {},
+    querySelectorAll: sel => [{ setAttribute: (k, v) => masked.push([sel, k, v]) }],
     body: { hasAttribute: () => false },
   };
   const ctx = vm.createContext({ URL, URLSearchParams, location: new URL(page), document, window, navigator: {} });
   vm.runInContext(analytics, ctx, { timeout: 1500, filename: 'analytics.js' });
-  return { dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended };
+  const appended = all.filter(src => src.includes('googletagmanager.com'));
+  const clarityTags = all.filter(src => src.includes('clarity.ms'));
+  const clarityQueue = ((window.clarity && window.clarity.q) || []).map(a => Array.from(a));
+  return { dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended, clarityTags, clarityQueue, masked };
 }
 function addresses(dataLayer) {
   const out = [];
@@ -96,8 +101,33 @@ function runWaitlist(page, storage) {
   expect(again.replaced.length === 0, 'waitlist.js rewrote an address without an invite');
 }
 
+// 4. Microsoft Clarity: the live site only, never on a page with a private field in its address or referrer, storage
+// granted before the tag, and every form, text box, tool and the home page sample masked.
+{
+  const ok = runAnalytics('https://briopost.com/linkedin-carousel-maker/?utm_source=news');
+  expect(ok.clarityTags.length === 1 && ok.clarityTags[0] === 'https://www.clarity.ms/tag/zlbyvgonjx', 'Clarity tag not added once on a normal page: ' + JSON.stringify(ok.clarityTags));
+  expect(ok.clarityQueue.length >= 1 && ok.clarityQueue[0][0] === 'consentv2', 'Clarity consentv2 is not the first call');
+  const sel = ok.masked.map(m => m[0]).join(' ');
+  for (const part of ['form', 'input', 'textarea', '.tool', '#preview']) expect(sel.includes(part), 'Clarity does not mask ' + part);
+  expect(ok.masked.every(m => m[1] === 'data-clarity-mask' && m[2] === 'true'), 'Clarity mask attribute wrong');
+  const blocked = [
+    ['https://briopost.com/waitlist/confirm/?token=' + TOKEN, ''],
+    ['https://briopost.com/?ref=beta-testers&invite=' + INVITE, ''],
+    ['https://briopost.com/?email=' + encodeURIComponent(EMAIL), ''],
+    ['https://briopost.com/waitlist/#token=' + TOKEN, ''],
+    ['https://briopost.com/features/', 'https://briopost.com/?invite=' + INVITE],
+    ['https://briopost.com/features/', 'https://briopost.com/waitlist/?token=' + TOKEN],
+    ['https://example.com/', ''],
+    ['https://briopost.com.evil.test/', ''],
+  ];
+  for (const [page, ref] of blocked) {
+    const r = runAnalytics(page, ref);
+    expect(r.clarityTags.length === 0 && r.clarityQueue.length === 0, 'Clarity loaded on ' + page + (ref ? ' (referrer ' + ref + ')' : ''));
+  }
+}
+
 if (problems.length) {
   console.error('Analytics privacy test failed:\n  - ' + problems.join('\n  - '));
   process.exit(1);
 }
-console.log('Analytics privacy test passed (invite, token, email and unknown fields never reach Google Analytics).');
+console.log('Analytics privacy test passed (invite, token, email and unknown fields never reach Google Analytics; Clarity skips private pages and masks every form, text box and tool).');

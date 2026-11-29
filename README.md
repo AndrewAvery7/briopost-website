@@ -83,7 +83,7 @@ The master (2:35 since 2026-11-25, when the first 1.4 seconds of the silent logo
 
 ## Fonts
 
-Inter and Bricolage Grotesque are self-hosted (`assets/inter-var.woff2`, `assets/bricolage-var.woff2`, SIL Open Font License). Outside requests: the waitlist API, the Cloudflare Web Analytics beacon, and Google Analytics once its ID is set (below). `scripts/build-fonts.py` rebuilds them from the google/fonts repository, keeping Latin characters and only the OpenType features browsers apply by default plus `tnum`/`lnum` (98 KB for both).
+Inter and Bricolage Grotesque are self-hosted (`assets/inter-var.woff2`, `assets/bricolage-var.woff2`, SIL Open Font License). Outside requests: the waitlist API, the Cloudflare Web Analytics beacon, Google Analytics once its ID is set, and Microsoft Clarity (both below). `scripts/build-fonts.py` rebuilds them from the google/fonts repository, keeping Latin characters and only the OpenType features browsers apply by default plus `tnum`/`lnum` (98 KB for both).
 
 ## Waitlist
 
@@ -94,6 +94,10 @@ A beta tester's personal link (`/?ref=beta-testers&invite=<code>`) carries a sin
 ## Screenshots
 
 Real app screenshots live in `assets/shots/` and are placed in the `#studio` section of `index.html`; to add one, copy an `<li>` line there. The `#templates` block shows eight covers from `assets/designs/` and links to `/linkedin-carousel-templates/`.
+
+## Microsoft Clarity
+
+Since 2026-11-29 (owner decision, same setup as promptspend.com) the second block of `assets/analytics.js` loads Microsoft Clarity (session recordings and heatmaps) on every briopost.com page, after the page has painted. Project "Briopost" in clarity.microsoft.com, ID `zlbyvgonjx` (`CLARITY_PROJECT_ID`; public by design). It never loads on a page whose address or referrer carries a private field (`token`, `invite`, `email`, `code`, `key`, or any `@`), because Clarity records the address as it is. Before the tag loads, every form, input, text box, free tool (`.tool`) and the home page sample (`#preview`) gets `data-clarity-mask="true"`, so nothing a visitor types is recorded. Like Google Analytics it treats every region alike (storage granted through `consentv2`) and has no banner. Add `?clarity_debug=1` to test away from briopost.com. `scripts/test-analytics-privacy.mjs` checks all of this. The privacy policy (section 8) describes it; that text comes from `docs/legal/build_legal.py` in the studio repo.
 
 ## Google Analytics 4
 
