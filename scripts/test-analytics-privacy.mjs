@@ -15,7 +15,7 @@ const EMAIL = 'someone@example.com';
 const problems = [];
 const expect = (ok, what) => { if (!ok) problems.push(what); };
 
-function runAnalytics(page, referrer = '') {
+function runAnalytics(page, referrer = '', nav = {}) {
   const all = [];
   const tags = [];
   const masked = [];
@@ -30,7 +30,7 @@ function runAnalytics(page, referrer = '') {
     querySelectorAll: sel => [{ setAttribute: (k, v) => masked.push([sel, k, v]) }],
     body: { hasAttribute: () => false },
   };
-  const ctx = vm.createContext({ URL, URLSearchParams, location: new URL(page), document, window, navigator: {} });
+  const ctx = vm.createContext({ URL, URLSearchParams, location: new URL(page), document, window, navigator: nav });
   vm.runInContext(analytics, ctx, { timeout: 1500, filename: 'analytics.js' });
   const appended = all.filter(src => src.includes('googletagmanager.com'));
   const clarityTags = all.filter(src => src.includes('clarity.ms'));
@@ -70,6 +70,23 @@ function addresses(dataLayer) {
     expect(a.page_referrer && !new URL(a.page_referrer).searchParams.has('invite'), a.command + ': page_referrer missing or keeps invite');
   }
   for (const secret of [INVITE, TOKEN, EMAIL, encodeURIComponent(EMAIL), 'invite', 'token']) expect(!all.includes(secret), 'Google Analytics data contains ' + secret);
+}
+
+// 1b. Every Google Analytics feature is on (owner decision 2026-11-29): all four consent types granted before the
+// configuration, Google signals and ad personalization on, and a browser sending Global Privacy Control or Do Not Track
+// gets every tracker all the same.
+{
+  const nav = { globalPrivacyControl: true, doNotTrack: '1' };
+  const r = runAnalytics('https://briopost.com/', '', nav);
+  const consentAt = r.dataLayer.findIndex(a => a[0] === 'consent');
+  const configAt = r.dataLayer.findIndex(a => a[0] === 'config');
+  const consent = r.dataLayer[consentAt];
+  expect(consent && consent[1] === 'default' && ['ad_storage', 'ad_user_data', 'ad_personalization', 'analytics_storage'].every(k => consent[2][k] === 'granted'), 'Google Analytics consent default is not granted for all four types');
+  expect(consent && !('region' in consent[2]), 'Google Analytics consent default must not be limited to a region');
+  expect(consentAt >= 0 && consentAt < configAt, 'consent default must come before the configuration');
+  const cfg = r.dataLayer[configAt];
+  expect(cfg && cfg[2].allow_google_signals === true && cfg[2].allow_ad_personalization_signals === true, 'Google signals and ad personalization must be on');
+  expect(r.appended.length === 1 && r.clarityTags.length === 1 && r.ahrefsTags.length === 1 && r.metaTags.length === 1 && r.linkedinTags.length === 1, 'a tracker did not load for a browser sending Global Privacy Control');
 }
 
 // 2. Campaign links keep every approved attribution field.
