@@ -255,3 +255,65 @@
     track('page_not_found', { page_path: location.pathname.slice(0, 120), page_referrer: referrer ? clean(referrer, 200) : '(none)' });
   }
 })();
+
+/* Microsoft Clarity: session recordings and heatmaps (owner decision 2026-11-29, same setup as promptspend.com).
+   Clarity records clicks, taps, scrolling, mouse movement, the page's layout and text as it changes, the full address,
+   the referrer, and the browser, device and approximate country. It sets two cookies on briopost.com (_clck, about a
+   year; _clsk, one day) and Microsoft sets its own on clarity.ms and bing.com. The privacy policy lists all of this.
+   - Live site only (briopost.com), like Google Analytics; ?clarity_debug=1 forces it elsewhere for a test.
+   - Never on a page whose address or referrer carries a private field (a confirm/unsubscribe token, a beta tester's
+     invite code, an email address): Clarity records the address as it is, so skipping the page is the only safe way.
+   - Nothing a visitor types is recorded: every form, input and text box, the free tools (.tool) and the home page sample
+     (#preview, whose "Shape it" box shows the visitor's own words) carry data-clarity-mask="true", which Clarity masks
+     whatever the project's own masking mode. Clicks and scrolling there still count; the text shows as blocks.
+   - Every region is treated alike, as Google Analytics is: Clarity is told storage is granted (its consentv2 call).
+   Its script loads after the page has loaded and painted, so it never slows the first view. */
+(function () {
+  'use strict';
+  // The Briopost project in Clarity (clarity.microsoft.com, project "Briopost"). Public by design: it is in the tag address.
+  var CLARITY_PROJECT_ID = "zlbyvgonjx";
+  // Fields whose value is private. A page whose address or referrer has any of them never loads Clarity.
+  var PRIVATE_FIELDS = ['token', 'invite', 'email', 'code', 'key'];
+
+  if (!/^[a-z0-9]{6,20}$/.test(CLARITY_PROJECT_ID)) return;
+  var params;
+  try { params = new URLSearchParams(location.search); } catch (e) { return; }
+  var debug = params.get('clarity_debug') === '1';
+  if (!/(^|\.)briopost\.com$/.test(location.hostname) && !debug) return;
+
+  function hasPrivate(href) {
+    if (!href) return false;
+    var u;
+    try { u = new URL(href, location.href); } catch (e) { return true; }
+    if (/@|%40/.test(u.search + u.hash)) return true;
+    var hash = new URLSearchParams(u.hash.replace(/^#/, ''));
+    return PRIVATE_FIELDS.some(function (k) { return u.searchParams.has(k) || hash.has(k); });
+  }
+  if (hasPrivate(location.href) || hasPrivate(document.referrer)) return;
+
+  var MASK = 'form, input, textarea, select, [contenteditable], .tool, #preview';
+  function maskAll() {
+    var nodes = document.querySelectorAll(MASK);
+    for (var i = 0; i < nodes.length; i++) nodes[i].setAttribute('data-clarity-mask', 'true');
+  }
+
+  var added = false;
+  function addTag() {
+    if (added) return;
+    added = true;
+    maskAll();
+    var w = window;
+    w.clarity = w.clarity || function () { (w.clarity.q = w.clarity.q || []).push(arguments); };
+    w.clarity('consentv2', { ad_Storage: 'granted', analytics_Storage: 'granted' });
+    var tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.clarity.ms/tag/' + CLARITY_PROJECT_ID;
+    document.head.appendChild(tag);
+  }
+  function afterPaint() {
+    if (window.requestIdleCallback) window.requestIdleCallback(addTag, { timeout: 2000 });
+    else setTimeout(addTag, 1);
+  }
+  if (document.readyState === 'complete') afterPaint();
+  else window.addEventListener('load', afterPaint);
+})();
