@@ -1,4 +1,4 @@
-/* Briopost Google Analytics 4. Loaded on every page with <script src="/assets/analytics.js" defer></script>.
+/* Briopost Google Analytics 4 (every feature on, see the consent line below). Loaded on every page with <script src="/assets/analytics.js" defer></script>.
    Off until a Measurement ID is filled in below: with an empty ID this file does nothing at all
    (no Google request, no cookies, no events). */
 (function () {
@@ -55,6 +55,13 @@
   var referrer = document.referrer ? safeAddress(document.referrer) : '';
   if (referrer) config.page_referrer = referrer;
 
+  // Everything Google Analytics offers is on (owner decision 2026-11-29, same as promptspend.com): every consent type is
+  // granted in every region (no regional default, no banner), Google signals and ad personalization are on, and Global
+  // Privacy Control and "Do Not Track" are not honored. User-provided data collection (Google hashes the email typed into
+  // the beta tester form before sending it) is switched on in Google Analytics' own admin, not here.
+  gtag('consent', 'default', { ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'granted' });
+  config.allow_google_signals = true;
+  config.allow_ad_personalization_signals = true;
   gtag('js', new Date());
   // Every later event uses the cleaned addresses too.
   gtag('set', referrer ? { page_location: config.page_location, page_referrer: referrer } : { page_location: config.page_location });
