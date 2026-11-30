@@ -295,46 +295,53 @@
 
     // "Did you mean ...?" under the email box: after leaving the box, before the first send, and when the server
     // refuses a domain that has no mail servers. `kept` remembers an address the person chose to keep as typed.
-    var hint = document.createElement('span');
+    // Styles: .field-hint in assets/home.css and assets/features.css (the page's own link style and small text).
+    var hint = document.createElement('div');
     hint.id = emailInput.id + '-hint';
+    hint.className = 'field-hint';
     hint.setAttribute('role', 'status');
-    hint.style.cssText = 'display:block;margin-top:6px;font-size:.9rem;line-height:1.4';
     hint.hidden = true;
     var errSpan = document.getElementById(emailInput.id + '-err');
     (errSpan || emailInput).parentNode.insertBefore(hint, errSpan ? errSpan.nextSibling : emailInput.nextSibling);
-    // The fields sit side by side in one row: keep the neighbouring box (First name) at its own height when the hint
-    // makes the email column taller.
-    Array.prototype.forEach.call(form.querySelectorAll('.field'), function (f) { f.style.alignContent = 'start'; });
     var kept = '';
     var shownFor = '';
     var askedFor = '';
-    var linkButton = function (text, onClick, strong) {
+    var linkButton = function (text, onClick, quiet) {
       var b = document.createElement('button');
       b.type = 'button';
       b.textContent = text;
-      b.style.cssText = 'display:inline;padding:0;margin:0 0 0 6px;border:0;background:none;color:inherit;font:inherit;' + (strong ? 'font-weight:700;' : '') + 'text-decoration:underline;text-underline-offset:3px;cursor:pointer';
+      if (quiet) b.className = 'is-quiet';
       b.addEventListener('click', onClick);
       return b;
     };
-    var hideHint = function () { hint.hidden = true; hint.textContent = ''; shownFor = ''; };
+    var hideHint = function () { hint.hidden = true; hint.textContent = ''; hint.classList.remove('is-asked'); shownFor = ''; };
     var showHint = function (meant) {
       var typed = emailInput.value.trim();
       hint.textContent = '';
-      hint.appendChild(document.createTextNode('Did you mean '));
+      hint.classList.remove('is-asked');
+      var line = document.createElement('span');
+      line.appendChild(document.createTextNode('Did you mean '));
+      // The address may wrap only after its @ (never mid-word, as in "gmail.co / m").
       var s = document.createElement('strong');
-      s.textContent = meant;
-      hint.appendChild(s);
-      hint.appendChild(document.createTextNode('?'));
-      hint.appendChild(linkButton('Use this', function () {
+      var at = meant.lastIndexOf('@');
+      s.appendChild(document.createTextNode(meant.slice(0, at + 1)));
+      s.appendChild(document.createElement('wbr'));
+      s.appendChild(document.createTextNode(meant.slice(at + 1)));
+      line.appendChild(s);
+      line.appendChild(document.createTextNode('?'));
+      hint.appendChild(line);
+      var actions = document.createElement('span');
+      actions.className = 'hint-actions';
+      actions.appendChild(linkButton('Yes, use it', function () {
         emailInput.value = meant;
         setFieldError(emailInput, '');
         say('');
         hideHint();
         signal({ action: 'typo_fixed', form: form.id });
         emailInput.focus();
-      }, true));
-      hint.appendChild(document.createTextNode(' ·'));
-      hint.appendChild(linkButton('Keep mine', function () { kept = typed; hideHint(); emailInput.focus(); }));
+      }));
+      actions.appendChild(linkButton('No, keep mine', function () { kept = typed; hideHint(); say(''); emailInput.focus(); }, true));
+      hint.appendChild(actions);
       hint.hidden = false;
       shownFor = typed;
     };
@@ -344,7 +351,23 @@
       if (meant) showHint(meant); else hideHint();
       return meant;
     };
-    emailInput.addEventListener('blur', checkTypo);
+    // Leaving the box by pressing a button (usually "Get my free beta account"): showing the hint at once would push that
+    // button down under the pointer and lose the click. So while a pointer is held down the check waits until it is
+    // released; the button's own press has run by then (and shows the hint itself when the address looks mistyped).
+    var pointerHeld = false;
+    var checkLater = false;
+    var lateCheck = function () {
+      if (document.activeElement === emailInput) return;          // back in the box: wait for the next blur
+      if (!hint.hidden && emailInput.value.trim() === shownFor) return; // already showing (the press asked)
+      checkTypo();
+    };
+    document.addEventListener('pointerdown', function () { pointerHeld = true; }, true);
+    var release = function () {
+      setTimeout(function () { pointerHeld = false; if (checkLater) { checkLater = false; lateCheck(); } }, 0);
+    };
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', release, true);
+    emailInput.addEventListener('blur', function () { if (pointerHeld) checkLater = true; else checkTypo(); });
     emailInput.addEventListener('input', function () { if (!hint.hidden && emailInput.value.trim() !== shownFor) hideHint(); });
 
     var finish = function (status, email, quiet, body) {
@@ -438,8 +461,11 @@
       if (email !== kept && email !== askedFor && checkTypo()) {
         askedFor = email;
         signal({ action: 'error', form: form.id, reason: 'typo_suggested' });
-        say('Please check your email address.', 'error');
-        emailInput.focus();
+        // A friendly question, not an error: no red message, the suggestion is highlighted and gets the focus.
+        say('');
+        hint.classList.add('is-asked');
+        var firstChoice = hint.querySelector('button');
+        if (firstChoice) firstChoice.focus(); else emailInput.focus();
         return;
       }
       if (email === askedFor) kept = email;
@@ -479,9 +505,15 @@
         }
         if (r.http === 429) { say(serverText(body, 'Too many tries. Please wait a few minutes.'), 'error'); return; }
         if (r.http === 400) {
+          // The server found no mail service for the address's domain and may name the address the person meant: then a
+          // short message here and the suggestion (with its two choices) under the email box, rather than saying it twice.
+          if (typeof body.suggestion === 'string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(body.suggestion) && body.suggestion.length <= 254) {
+            say('That address can’t receive email. Please check it for a typo.', 'error');
+            showHint(body.suggestion);
+            hint.classList.add('is-asked');
+            return;
+          }
           say(serverText(body, 'Please check your first name and email address.'), 'error');
-          // The server found no mail service for the address's domain and may name the address the person meant.
-          if (typeof body.suggestion === 'string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(body.suggestion) && body.suggestion.length <= 254) showHint(body.suggestion);
           return;
         }
         say('Something went wrong on our side. Please try again in a moment, or write to ' + CONTACT + '.', 'error');
