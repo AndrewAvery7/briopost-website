@@ -154,12 +154,16 @@
       submitHTML = submitHTML.replace(/Become a beta tester|Save my spot|Join the waiting list/, 'Become a beta tester');
       submit.innerHTML = submitHTML;
       if (next) next.hidden = true;
-      setOffer((testerLink ? 'You\u2019re invited to be a Briopost beta tester. ' : 'Join the Briopost beta. ')
-        + 'Enter your first name and email, confirm your email, and your free beta account is ready. The beta is free, with AI credits included. We\u2019ll only email you about your beta account and Briopost\u2019s launch.');
+      // Short on purpose (UX audit 2026-11-30, finding 10): the heading and lead above already say how joining works.
+      setOffer((testerLink ? 'You\u2019re invited to be a Briopost beta tester. ' : '')
+        + 'We only email you about your beta account and Briopost\u2019s launch.');
     };
     // The beta is full: the same form, in waiting-list words, with no promise of an account.
     var waiting = function () {
-      submitHTML = submitHTML.replace(/Become a beta tester|Save my spot/, 'Join the waiting list');
+      // The home page button carries both wordings of the button test (header partial, data-cta on <html>): fold them
+      // into one plain label first, so neither wording is left showing beside "Join the waiting list".
+      submitHTML = submitHTML.replace(/<span class="cta-a">([\s\S]*?)<\/span><span class="cta-b">[\s\S]*?<\/span>/, '$1')
+        .replace(/Become a beta tester|Save my spot/, 'Join the waiting list');
       submit.innerHTML = submitHTML;
       setOffer('The beta is full for now. Enter your first name and email and confirm your email to join the waiting list, and we\u2019ll email you as soon as a place opens. We\u2019ll only email you about your place and Briopost\u2019s launch.');
       if (next) { next.textContent = 'We email you to confirm. Then you\u2019re on the list, and we email you as soon as a place opens.'; next.hidden = false; }

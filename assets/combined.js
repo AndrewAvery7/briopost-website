@@ -359,6 +359,43 @@
     new MutationObserver(syncBtn).observe(fs, { attributes: true, attributeFilter: ['disabled'] });
   });
 
+  /* ---- Sign-up jump (UX audit 2026-11-30, finding 10): on a computer with a mouse, a "Become a beta tester" link on
+     this page, or arriving at /#waitlist from another page, puts the cursor in First name, so the visitor can type at
+     once. Phones and tablets are left alone (the keyboard would open unasked). The page still scrolls by itself; the
+     focus never scrolls (preventScroll). window.bpAutoFocus tells analytics.js this is not the visitor starting the
+     form. The design pop-up's own join button keeps its own handling above. ---- */
+  var joinName = $('#wl-name');
+  var desk = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (joinName && desk) {
+    var focusJoin = function () {
+      if (joinName.matches(':disabled')) return false;
+      window.bpAutoFocus = true;
+      try { joinName.focus({ preventScroll: true }); } finally { window.bpAutoFocus = false; }
+      return true;
+    };
+    // Sign-ups open a moment after load (waitlist.js enables the fields once the server says so): wait up to 6 s.
+    var focusWhenOpen = function () {
+      if (focusJoin()) return;
+      var fs = joinName.closest('fieldset');
+      if (!fs) return;
+      var mo = new MutationObserver(function () {
+        if (fs.disabled) return;
+        mo.disconnect();
+        var a = document.activeElement;
+        if (!a || a === document.body || a === document.documentElement) focusJoin();
+      });
+      mo.observe(fs, { attributes: true, attributeFilter: ['disabled'] });
+      setTimeout(function () { mo.disconnect(); }, 6000);
+    };
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.id === 'pop-join' || a.pathname !== location.pathname || !/^#(join|waitlist)$/.test(a.hash)) return;
+      setTimeout(focusWhenOpen, 0);
+    });
+    if (/^#(join|waitlist)$/.test(location.hash)) focusWhenOpen();
+  }
+
   /* ---- Story reveal: the steps, the calendar, the apps and the plans rise in a little, once, as they arrive. Content is never hidden without
      this script, nothing moves under reduced motion, and scrolling is never taken over. ---- */
   if (!reduce && hasIO) {

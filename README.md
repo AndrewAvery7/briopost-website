@@ -91,6 +91,14 @@ Visitors read "beta tester" wording everywhere ("Become a beta tester", "Free be
 
 A beta tester's personal link (`/?ref=beta-testers&invite=<code>`) carries a single-use code. `waitlist.js` reads it, keeps it in the tab's sessionStorage (`bp-invite`) and removes it from the address bar with `history.replaceState`, so a refresh still works (the `ref` stays in the address) while the code is not left in the address, history or what later scripts read. It is sent only with the sign-up itself and forgotten once the sign-up succeeds.
 
+## Button wording test
+
+Since 2026-11-30 (UX audit, finding 8) the sign-up buttons in the shared header and on the home page (hero, Plans, the design pop-up and the form's own button) test two wordings: A "Become a beta tester" and B "Get my free beta account". The first script in `partials/header.html` picks one at random per browser, keeps it in localStorage (`bp-cta`, falls back to a fresh pick when storage is blocked) and sets `data-cta="a"` or `"b"` on `<html>`; the `<style>` line under it shows only that wording (each button holds `<span class="cta-a">` and `<span class="cta-b">`). The style is inline so it always ships with the page; never move it to a cached stylesheet, or both wordings show side by side while the old sheet is cached. Without JavaScript, wording A shows. Other pages' own end-of-page links keep wording A. `waitlist.js` folds the two spans into one label before it switches the button to "Join the waiting list" when the beta is full. `analytics.js` adds `cta_variant` (`a`, `b` or `none`) to `cta_click`, `waitlist_form_start`, `generate_lead` and `sign_up`, reads `cta_label` from the wording on screen (innerText), and tags Clarity recordings with `cta_variant`. To read the result in Google Analytics, register `cta_variant` as an event-scoped custom dimension (Admin > Custom definitions), then compare `generate_lead` per page view by variant. To end the test, keep the winning span, delete the other span, the `<style>` line and the pick in the header script.
+
+## Sign-up jump
+
+On a computer with a mouse (`(hover: hover) and (pointer: fine)`), a link on the home page to `#join` or `#waitlist`, or arriving at `/#waitlist`, puts the cursor in First name (`assets/combined.js`, "Sign-up jump"; focus never scrolls). Phones and tablets are left alone. While it focuses, `window.bpAutoFocus` is true and `analytics.js` does not count it as `waitlist_form_start`. `node scripts/check.mjs` fails if a page with the shared header (other than 404, film, beta and the waitlist link pages) has no sign-up action in the last 40% of `<main>` (UX audit finding 9).
+
 ## Screenshots
 
 Real app screenshots live in `assets/shots/` and are placed in the `#studio` section of `index.html`; to add one, copy an `<li>` line there. The `#templates` block shows eight covers from `assets/designs/` and links to `/linkedin-carousel-templates/`.

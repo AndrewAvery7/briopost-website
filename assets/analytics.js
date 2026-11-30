@@ -118,6 +118,13 @@
     try { gtag('event', name, data || {}); } catch (e) { /* analytics must never break the page */ }
   }
   function clean(text, max) { return String(text || '').replace(/\s+/g, ' ').trim().slice(0, max || 100); }
+  // Which sign-up button wording this visitor sees (README "Button wording test"): 'a', 'b', or 'none' on pages
+  // without the shared header.
+  function ctaVariant() {
+    var v = null;
+    try { v = document.documentElement.getAttribute('data-cta'); } catch (e) { /* never break the page */ }
+    return v === 'a' || v === 'b' ? v : 'none';
+  }
   var formNames = { 'hw-form': 'hero', 'wl-form': 'waitlist_section' };
   // Where on the page something sits: the waitlist form, the nearest section (by id or its heading), or header / footer.
   function where(node) {
@@ -151,8 +158,8 @@
     var form = formNames[d.form] || d.form || 'page';
     if (d.action === 'joined') {
       if (d.status === 'check_email') {
-        track('generate_lead', { form_location: form, lead_source: ref || '(none)', method: 'waitlist' });
-        track('sign_up', { method: 'waitlist', form_location: form });
+        track('generate_lead', { form_location: form, lead_source: ref || '(none)', method: 'waitlist', cta_variant: ctaVariant() });
+        track('sign_up', { method: 'waitlist', form_location: form, cta_variant: ctaVariant() });
       } else {
         track('waitlist_already_joined', { form_location: form });
       }
@@ -172,8 +179,11 @@
   function formStart(e) {
     var form = e.target && e.target.closest && e.target.closest('form.wl-form');
     if (!form || started[form.id] || !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    // combined.js puts the cursor in First name after a sign-up link on a desktop (window.bpAutoFocus is true only
+    // during that call): that is not the visitor starting the form, so it is not counted.
+    if (e.type === 'focusin' && window.bpAutoFocus) return;
     started[form.id] = true;
-    track('waitlist_form_start', { form_location: formNames[form.id] || form.id });
+    track('waitlist_form_start', { form_location: formNames[form.id] || form.id, cta_variant: ctaVariant() });
   }
   ['focusin', 'input', 'change'].forEach(function (type) { document.addEventListener(type, formStart, true); });
 
@@ -234,7 +244,9 @@
     var cta = target.closest('a.btn, button.btn, a.button, button.button, a[href$="#waitlist"]');
     if (cta) {
       track('cta_click', {
-        cta_label: clean(cta.textContent, 60) || clean(cta.getAttribute('aria-label'), 60),
+        // innerText: only the wording on screen (a button in the wording test holds both, one hidden).
+        cta_label: clean(cta.innerText || cta.textContent, 60) || clean(cta.getAttribute('aria-label'), 60),
+        cta_variant: ctaVariant(),
         cta_location: where(cta),
         link_url: cta.getAttribute('href') || '(button)'
       });
@@ -336,6 +348,11 @@
     var w = window;
     w.clarity = w.clarity || function () { (w.clarity.q = w.clarity.q || []).push(arguments); };
     w.clarity('consentv2', { ad_Storage: 'granted', analytics_Storage: 'granted' });
+    // Button wording test (README): tag the recording with the wording this visitor sees, so Clarity can filter by it.
+    try {
+      var cta = document.documentElement.getAttribute('data-cta');
+      if (cta === 'a' || cta === 'b') w.clarity('set', 'cta_variant', cta);
+    } catch (e) { /* analytics must never break the page */ }
     var tag = document.createElement('script');
     tag.async = true;
     tag.src = 'https://www.clarity.ms/tag/' + CLARITY_PROJECT_ID;
