@@ -48,6 +48,63 @@
     return turnstileScript;
   }
 
+  // ---------- "Did you mean ...@gmail.com?" ----------
+  // A copy of the app repo's shared/emailTypo.ts (change both together). Added 2026-11-30 after a sign-up typed as
+  // ...@gmsil.com: that domain accepts mail, so the confirmation went to a stranger, and the server's mail-server check
+  // can't catch that. Only ever a suggestion: one click fixes the address; "Keep mine" (or pressing the button again)
+  // keeps it as typed.
+  var COMMON_EMAIL_DOMAINS = [
+    'gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'live.com',
+    'msn.com', 'proton.me', 'protonmail.com', 'pm.me', 'ymail.com', 'rocketmail.com', 'mail.com', 'gmx.com', 'gmx.net',
+    'zoho.com', 'fastmail.com', 'hey.com', 'yandex.com', 'att.net', 'comcast.net', 'verizon.net', 'sbcglobal.net',
+    'cox.net', 'charter.net', 'bellsouth.net', 'earthlink.net', 'googlemail.com',
+    'yahoo.co.uk', 'hotmail.co.uk', 'outlook.co.uk', 'live.co.uk', 'btinternet.com', 'yahoo.ca', 'yahoo.co.in',
+    'rediffmail.com', 'outlook.in', 'gmx.de', 'web.de', 't-online.de', 'orange.fr', 'free.fr', 'laposte.net',
+    'libero.it', 'qq.com', '163.com', '126.com', 'naver.com'
+  ];
+  var ALSO_REAL = ['email.com', 'cloud.com', 'inbox.com', 'usa.com', 'mail.ru', 'gmx.at', 'gmx.ch'];
+  var ENDING_FIXES = {
+    con: 'com', cmo: 'com', ocm: 'com', vom: 'com', xom: 'com', cpm: 'com', comm: 'com', coom: 'com', cim: 'com', clm: 'com',
+    'com.': 'com', ent: 'net', nte: 'net', nett: 'net', bet: 'net', ogr: 'org', orgg: 'org', prg: 'org'
+  };
+  var MATCHABLE = COMMON_EMAIL_DOMAINS.filter(function (d) { return d.split('.')[0].length >= 4; });
+  var isKnownDomain = function (d) { return COMMON_EMAIL_DOMAINS.indexOf(d) !== -1 || ALSO_REAL.indexOf(d) !== -1; };
+  function typoDistance(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = []; for (j = 0; j <= b.length; j++) d[i][j] = i === 0 ? j : j === 0 ? i : 0; }
+    for (i = 1; i <= a.length; i++) {
+      for (j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+    return d[a.length][b.length];
+  }
+  function suggestEmail(raw) {
+    var email = String(raw || '').trim();
+    var at = email.lastIndexOf('@');
+    if (at < 1 || at === email.length - 1) return null;
+    var local = email.slice(0, at);
+    var domain = email.slice(at + 1).toLowerCase().replace(/\.+$/, '');
+    if (domain.indexOf('.') === -1 || /\s/.test(domain) || isKnownDomain(domain)) return null;
+    var dot = domain.lastIndexOf('.');
+    var ending = domain.slice(dot + 1);
+    if (Object.prototype.hasOwnProperty.call(ENDING_FIXES, ending)) domain = domain.slice(0, dot) + '.' + ENDING_FIXES[ending];
+    if (isKnownDomain(domain)) return local + '@' + domain;
+    if (domain.length >= 7) {
+      var allowed = domain.length >= 11 ? 2 : 1, best = null, bestDistance = allowed + 1;
+      MATCHABLE.forEach(function (known) {
+        if (Math.abs(known.length - domain.length) > allowed) return;
+        var dist = typoDistance(domain, known);
+        if (dist < bestDistance) { best = known; bestDistance = dist; }
+      });
+      if (best) return local + '@' + best;
+    }
+    var fixed = local + '@' + domain;
+    return fixed.toLowerCase() === email.toLowerCase() ? null : fixed;
+  }
+  window.briopostSuggestEmail = suggestEmail; // read by scripts/check.mjs, which tests the rules
+
   // ---------- Home page forms ----------
   // Two forms share this code: the short one in the hero (prefix "hw": first name and email) and the full one in the
   // #waitlist section (prefix "wl": adds the optional role). One status check opens or closes both.
@@ -236,6 +293,60 @@
       input.addEventListener('input', function () { if (input.getAttribute('aria-invalid')) setFieldError(input, ''); });
     });
 
+    // "Did you mean ...?" under the email box: after leaving the box, before the first send, and when the server
+    // refuses a domain that has no mail servers. `kept` remembers an address the person chose to keep as typed.
+    var hint = document.createElement('span');
+    hint.id = emailInput.id + '-hint';
+    hint.setAttribute('role', 'status');
+    hint.style.cssText = 'display:block;margin-top:6px;font-size:.9rem;line-height:1.4';
+    hint.hidden = true;
+    var errSpan = document.getElementById(emailInput.id + '-err');
+    (errSpan || emailInput).parentNode.insertBefore(hint, errSpan ? errSpan.nextSibling : emailInput.nextSibling);
+    // The fields sit side by side in one row: keep the neighbouring box (First name) at its own height when the hint
+    // makes the email column taller.
+    Array.prototype.forEach.call(form.querySelectorAll('.field'), function (f) { f.style.alignContent = 'start'; });
+    var kept = '';
+    var shownFor = '';
+    var askedFor = '';
+    var linkButton = function (text, onClick, strong) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.style.cssText = 'display:inline;padding:0;margin:0 0 0 6px;border:0;background:none;color:inherit;font:inherit;' + (strong ? 'font-weight:700;' : '') + 'text-decoration:underline;text-underline-offset:3px;cursor:pointer';
+      b.addEventListener('click', onClick);
+      return b;
+    };
+    var hideHint = function () { hint.hidden = true; hint.textContent = ''; shownFor = ''; };
+    var showHint = function (meant) {
+      var typed = emailInput.value.trim();
+      hint.textContent = '';
+      hint.appendChild(document.createTextNode('Did you mean '));
+      var s = document.createElement('strong');
+      s.textContent = meant;
+      hint.appendChild(s);
+      hint.appendChild(document.createTextNode('?'));
+      hint.appendChild(linkButton('Use this', function () {
+        emailInput.value = meant;
+        setFieldError(emailInput, '');
+        say('');
+        hideHint();
+        signal({ action: 'typo_fixed', form: form.id });
+        emailInput.focus();
+      }, true));
+      hint.appendChild(document.createTextNode(' ·'));
+      hint.appendChild(linkButton('Keep mine', function () { kept = typed; hideHint(); emailInput.focus(); }));
+      hint.hidden = false;
+      shownFor = typed;
+    };
+    var checkTypo = function () {
+      var typed = emailInput.value.trim();
+      var meant = typed && typed !== kept ? suggestEmail(typed) : null;
+      if (meant) showHint(meant); else hideHint();
+      return meant;
+    };
+    emailInput.addEventListener('blur', checkTypo);
+    emailInput.addEventListener('input', function () { if (!hint.hidden && emailInput.value.trim() !== shownFor) hideHint(); });
+
     var finish = function (status, email, quiet, body) {
       var panel = form.parentElement;
       if (panel.classList.contains('form-panel') || panel.classList.contains('join-panel')) panel.style.minHeight = panel.getBoundingClientRect().height + 'px'; // keep the panel the same height, so nothing below jumps
@@ -294,6 +405,9 @@
       form.hidden = false;
       emailInput.value = '';
       say('');
+      hideHint();
+      kept = '';
+      askedFor = '';
       startedAt = Date.now();
       if (focus) emailInput.focus();
     };
@@ -318,6 +432,17 @@
         problems[0].focus();
         return;
       }
+      // A likely typo stops the first press once, with the suggestion showing. Pressing again sends the address as typed.
+      // (Clicking the button also leaves the email box, which shows the hint a moment earlier; `askedFor` is set only
+      // here, so that doesn't count as the first press.)
+      if (email !== kept && email !== askedFor && checkTypo()) {
+        askedFor = email;
+        signal({ action: 'error', form: form.id, reason: 'typo_suggested' });
+        say('Please check your email address.', 'error');
+        emailInput.focus();
+        return;
+      }
+      if (email === askedFor) kept = email;
 
       busy = true;
       submit.disabled = true;
@@ -353,7 +478,12 @@
           return;
         }
         if (r.http === 429) { say(serverText(body, 'Too many tries. Please wait a few minutes.'), 'error'); return; }
-        if (r.http === 400) { say(serverText(body, 'Please check your first name and email address.'), 'error'); return; }
+        if (r.http === 400) {
+          say(serverText(body, 'Please check your first name and email address.'), 'error');
+          // The server found no mail service for the address's domain and may name the address the person meant.
+          if (typeof body.suggestion === 'string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(body.suggestion) && body.suggestion.length <= 254) showHint(body.suggestion);
+          return;
+        }
         say('Something went wrong on our side. Please try again in a moment, or write to ' + CONTACT + '.', 'error');
       }).catch(function (err) {
         if (err && err.turnstile) {
