@@ -373,22 +373,32 @@
       try { joinName.focus({ preventScroll: true }); } finally { window.bpAutoFocus = false; }
       return true;
     };
-    // Sign-ups open a moment after load (waitlist.js enables the fields once the server says so): wait up to 6 s.
+    // Sign-ups open a moment after load (waitlist.js enables the fields once the server says so): wait up to 4 s, and
+    // give up as soon as the visitor does anything themselves (a key, a click, the wheel), so a later Space or arrow
+    // key never lands in the field.
     var focusWhenOpen = function () {
       if (focusJoin()) return;
       var fs = joinName.closest('fieldset');
       if (!fs) return;
-      var mo = new MutationObserver(function () {
-        if (fs.disabled) return;
+      var mo;
+      var stop = function () {
         mo.disconnect();
+        ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (t) { window.removeEventListener(t, stop, true); });
+      };
+      mo = new MutationObserver(function () {
+        if (fs.disabled) return;
+        stop();
         var a = document.activeElement;
         if (!a || a === document.body || a === document.documentElement) focusJoin();
       });
       mo.observe(fs, { attributes: true, attributeFilter: ['disabled'] });
-      setTimeout(function () { mo.disconnect(); }, 6000);
+      ['keydown', 'pointerdown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, stop, { capture: true, passive: true }); });
+      setTimeout(stop, 4000);
     };
+    // Mouse clicks only (e.detail > 0): keyboard and screen-reader users keep the browser's own jump to the section,
+    // so they hear the heading and the lines above the form before the fields.
     document.addEventListener('click', function (e) {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.defaultPrevented || e.button !== 0 || e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var a = e.target.closest && e.target.closest('a[href]');
       if (!a || a.id === 'pop-join' || a.pathname !== location.pathname || !/^#(join|waitlist)$/.test(a.hash)) return;
       setTimeout(focusWhenOpen, 0);

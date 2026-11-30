@@ -97,7 +97,7 @@ Since 2026-11-30 (UX audit, finding 8) the sign-up buttons in the shared header 
 
 ## Sign-up jump
 
-On a computer with a mouse (`(hover: hover) and (pointer: fine)`), a link on the home page to `#join` or `#waitlist`, or arriving at `/#waitlist`, puts the cursor in First name (`assets/combined.js`, "Sign-up jump"; focus never scrolls). Phones and tablets are left alone. While it focuses, `window.bpAutoFocus` is true and `analytics.js` does not count it as `waitlist_form_start`. `node scripts/check.mjs` fails if a page with the shared header (other than 404, film, beta and the waitlist link pages) has no sign-up action in the last 40% of `<main>` (UX audit finding 9).
+On a computer with a mouse (`(hover: hover) and (pointer: fine)`), a mouse click on a link to `#join` or `#waitlist` on a page with the form (the home page and `/features/`, which both load `combined.js`), or arriving at `/#waitlist` or `/#join`, puts the cursor in First name (`assets/combined.js`, "Sign-up jump"; focus never scrolls). Keyboard activation keeps the browser's own jump to the section, phones and tablets are left alone, and on arrival it gives up after 4 s or as soon as the visitor presses a key, clicks or scrolls. While it focuses, `window.bpAutoFocus` is true, so `analytics.js` does not count it as `waitlist_form_start` and `waitlist.js` does not load the Turnstile check yet (that still waits for the visitor's own first focus in the form). `node scripts/check.mjs` fails if a page with the shared header (other than 404, film, beta and the waitlist link pages) has no sign-up action in the last 40% of `<main>` (UX audit finding 9).
 
 ## Screenshots
 

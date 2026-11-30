@@ -203,7 +203,14 @@
         });
       });
     };
-    if (sitekey) form.addEventListener('focusin', function () { loadTurnstile().catch(function () { /* tried again on submit */ }); }, { once: true });
+    // Load the bot check the first time the visitor starts the form. The cursor that combined.js places in First name
+    // after a sign-up link (window.bpAutoFocus) is not a start, so it does not load it.
+    var tsAsked = false;
+    if (sitekey) form.addEventListener('focusin', function () {
+      if (tsAsked || window.bpAutoFocus) return;
+      tsAsked = true;
+      loadTurnstile().catch(function () { /* tried again on submit */ });
+    });
 
     var say = function (text, kind) {
       msg.textContent = text || '';
