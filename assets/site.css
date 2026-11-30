@@ -398,7 +398,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .signup-join .next-step{margin-top:12px}
 .signup fieldset:disabled .btn:active{transform:none}
 .form-msg.is-error{color:var(--paper);padding-left:12px;border-left:3px solid var(--spark)}
-.form-msg.is-ok{color:var(--ok)}
+.form-msg.is-ok{color:var(--fg-2);font-weight:400}
 .field-error{display:block;margin-top:6px;font-size:14px;line-height:1.45;color:var(--paper)}
 .field-error:not(:empty)::before{content:"";display:inline-block;width:6px;height:6px;margin:0 8px 2px 0;border-radius:50%;background:var(--spark);vertical-align:middle}
 .field-error:empty{display:none}
