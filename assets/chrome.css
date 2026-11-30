@@ -163,7 +163,7 @@
 .foot :focus-visible{outline: 3px solid var(--spark); outline-offset: 3px;}
 .foot .foot-base{display: grid; gap: 4px; justify-content: start;}
 .foot .foot-base .fine{margin: 0; font-size: .8125rem; font-weight: 400; color: #c6c8e4;}
-.foot .foot-base .fine-quiet{font-size: .75rem; color: #b3b6dc;}
+.foot .foot-base .fine-quiet{font-size: .375rem; color: #b3b6dc;}
 .site-head .logo{display: inline-flex; align-items: center; min-height: 44px;}
 footer.foot .foot-brand img{width:228px;height:auto}footer.foot .foot-brand p{position:relative;padding-bottom:12px;font-size:1.0625rem;color:#f3f3fa;font-weight:600}footer.foot .foot-brand p::after{content:"";position:absolute;left:0;bottom:0;width:40px;height:4px;border-radius:2px;background:#ff5b2e}
 @media (max-width: 1080px){

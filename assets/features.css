@@ -335,7 +335,7 @@ section{scroll-margin-top: 12px;}
 #main .backcover .field input,#main .backcover .field select{border-radius: 12px;}
 .foot .foot-base{display: grid; gap: 4px; justify-content: start;}
 .foot .foot-base .fine{margin: 0; font-size: .8125rem; font-weight: 400; color: #c6c8e4;}
-.foot .foot-base .fine-quiet{font-size: .75rem; color: #b3b6dc;}
+.foot .foot-base .fine-quiet{font-size: .375rem; color: #b3b6dc;}
 #main .fx-page .f-sec{margin: 0; padding-block: clamp(28px, 3.4vw, 48px);}
 #main .fx-page .f-hero{overflow: hidden;}
 @media (prefers-reduced-motion: reduce){
