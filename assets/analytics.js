@@ -50,7 +50,11 @@
   // field is dropped (the confirm/unsubscribe ?token=, a beta tester's personal ?invite= code, an email address, and
   // anything unknown). The #fragment is dropped too. Google never reads the raw address: page_location and
   // page_referrer are always set explicitly.
-  var KEEP = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid', 'gbraid', 'wbraid', 'ref'];
+  // Ad click ids (fbclid for Meta's _fbc, li_fat_id for LinkedIn, msclkid for Microsoft Ads, and similar) stay too: the
+  // address bar is rewritten from this list before the Meta Pixel, the LinkedIn tag and Clarity read it, and dropping
+  // them would stop ad clicks being credited to the ads. They are ad identifiers, never anything the visitor typed.
+  var KEEP = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid', 'gbraid', 'wbraid', 'dclid',
+    'fbclid', 'li_fat_id', 'msclkid', 'ttclid', 'twclid', 'ref'];
   function safeAddress(href) {
     var src;
     try { src = new URL(href, location.href); } catch (e) { return ''; }
