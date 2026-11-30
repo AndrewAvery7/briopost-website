@@ -39,12 +39,12 @@
 @font-face { font-family: "Bricolage Grotesque"; src: url("/assets/bricolage-var.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Inter"; src: url("/assets/inter-var.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 </style>
-<!--HOMECSS--><link rel="stylesheet" href="/assets/home.min-1.css?v=7023049186"><link rel="stylesheet" href="/assets/home.min-2.css?v=6df36a54ee"><link rel="stylesheet" href="/assets/home.min-3.css?v=c62d2ffd15"><!--/HOMECSS-->
+<!--HOMECSS--><link rel="stylesheet" href="/assets/home.min-1.css?v=4d54605347"><link rel="stylesheet" href="/assets/home.min-2.css?v=aed3582378"><link rel="stylesheet" href="/assets/home.min-3.css?v=bba53876b0"><!--/HOMECSS-->
 <link rel="stylesheet" href="/assets/chrome.css">
 <script>document.documentElement.classList.add('js'); if (location.hash) document.documentElement.classList.add('cv-off');</script>
 <script src="/assets/sample/sample.js" defer></script>
-<script src="/assets/waitlist.js?v=20261129a" defer></script>
-<script src="/assets/combined.js?v=2026-11-25-card-handoff2" defer></script>
+<script src="/assets/waitlist.js?v=20261130a" defer></script>
+<script src="/assets/combined.js?v=2026-11-30-signup-focus" defer></script>
 <script src="/assets/analytics.js" defer></script>
 <script src="/assets/visit.js" defer></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a71b1a473b96486a95287332d69005f2"}'></script>
@@ -80,7 +80,8 @@
   </defs>
 </svg>
 <!--HEADER-->
-<script>document.documentElement.classList.add('js')</script>
+<script>(function(d){d.classList.add('js');var v;try{v=localStorage.getItem('bp-cta')}catch(e){}if(v!=='a'&&v!=='b'){v=Math.random()<.5?'a':'b';try{localStorage.setItem('bp-cta',v)}catch(e){}}d.setAttribute('data-cta',v)})(document.documentElement)</script>
+<style>.cta-b{display:none}html[data-cta="b"] .cta-a{display:none}html[data-cta="b"] .cta-b{display:inline}</style>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="src d5">
 <header class="site-head" id="top">
@@ -97,7 +98,7 @@
     </nav>
     <div class="head-actions">
       <a class="signin-link" href="https://my.briopost.com/">Sign in</a>
-      <a class="btn btn-spark btn-small" href="/#waitlist">Become a beta tester</a>
+      <a class="btn btn-spark btn-small" href="/#waitlist"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </div>
   </div>
@@ -111,7 +112,7 @@
         <li><a href="/free-tools/">Free tools</a></li>
         <li><a href="https://my.briopost.com/">Sign in</a></li>
       </ul>
-      <a class="btn btn-spark" href="/#waitlist">Become a beta tester</a>
+      <a class="btn btn-spark" href="/#waitlist"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
     </nav>
   </div>
 </header>
@@ -126,7 +127,7 @@
           <h1 class="hero-title" id="hero-title"><span class="ht-1">One thought.</span> <span class="ht-2">Four ways to <span class="hl">share it.</span></span></h1>
           <div class="hero-more">
             <p class="lede">Briopost turns one thought into a LinkedIn carousel, graphic, text post or poll, in your brand and your voice.</p>
-            <a class="btn btn-spark btn-hero" href="#join">Become a beta tester <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-spark btn-hero" href="#join"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span> <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <p class="hero-line">Free beta, by invitation. Nothing posts without your OK.</p>
           </div>
         </div>
@@ -478,7 +479,7 @@
       </li>
       <li class="entry">
         <a class="entry-head" href="/features/#connect"><span class="entry-name">Connect</span><span class="leader" aria-hidden="true"></span><span class="entry-folio"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
-        <ul><li>Work from an AI assistant you already use</li><li>An API for your own tools</li><li>A “Send to Briopost” bookmark, no extension</li></ul>
+        <ul><li>Work from an AI assistant you already use</li><li>Connect your own tools, if you have a developer</li><li>A “Send to Briopost” bookmark, no extension</li></ul>
       </li>
       <li class="entry">
         <a class="entry-head" href="/features/#teams"><span class="entry-name">Teams</span><span class="leader" aria-hidden="true"></span><span class="entry-folio"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
@@ -563,7 +564,7 @@
           <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every format, design and brand kit</li>
           <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every post waits for your OK</li>
         </ul>
-        <a class="btn btn-spark" href="#join">Become a beta tester</a>
+        <a class="btn btn-spark" href="#join"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
       </article>
       <article class="plan-col">
         <h3>Briopost with AI</h3>
@@ -574,17 +575,8 @@
           <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Standard or Best for each action</li>
         </ul>
       </article>
-      <article class="plan-col">
-        <h3>Own key</h3>
-        <p class="plan-when">Coming later</p>
-        <ul class="ticks">
-          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Bring your own Claude or OpenAI key, or another service that works like OpenAI’s, such as DeepSeek or Kimi</li>
-          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Stored encrypted, never shown again</li>
-          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>The whole studio, on your key</li>
-        </ul>
-        <p class="plan-note">You can already use your own key in the beta.</p>
-      </article>
     </div>
+    <p class="plan-own">Have your own AI account? You can use it instead of credits, now in the beta and later.</p>
   </div>
 </section>
 </div>
@@ -684,6 +676,7 @@
       <h2 id="join-title" class="join-title sec-h" tabindex="-1">Become a beta tester</h2>
       <p class="join-lead">Leave your first name and email. We confirm your email, and your free beta account is ready.</p>
       <p class="join-line">Free beta, by invitation. Nothing is charged.</p>
+      <p class="join-duty">No duties: use it as much or as little as you like, and tell us if something breaks.</p>
     </div>
     <div class="join-panel">
       <div class="notice" id="wl-closed" hidden><p><strong>Sign-ups open shortly.</strong> Questions in the meantime? Write to <!--email_off-->info@briopost.com<!--/email_off-->.</p></div>
@@ -706,7 +699,7 @@
           </div>
           <div class="hp" aria-hidden="true"><label for="wl-website">Website</label><input id="wl-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <p class="consent" id="wl-consent">We’ll email you about the beta and when Briopost opens. Nothing else. <a href="/privacy/">Privacy Policy</a></p>
-          <button class="btn btn-spark btn-wide" type="submit" aria-describedby="wl-consent">Become a beta tester</button>
+          <button class="btn btn-spark btn-wide" type="submit" aria-describedby="wl-consent"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></button>
           <p class="next-step" id="wl-next">We email you to confirm. Click the link, and your free beta account is ready.</p>
         </fieldset>
         <p class="form-msg" id="wl-msg" role="status" aria-live="polite"></p>
@@ -734,7 +727,7 @@
         <div><dt>Sizes</dt><dd id="pop-sizes">Square, portrait or story</dd></div>
         <div><dt>Editing</dt><dd>Click any word on the slide and type</dd></div>
       </dl>
-      <a class="btn btn-spark" href="#join" id="pop-join">Become a beta tester</a>
+      <a class="btn btn-spark" href="#join" id="pop-join"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
     </div>
   </div>
   <button class="pop-close" type="button" id="pop-close" autofocus><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span class="sr-only">Close</span></button>

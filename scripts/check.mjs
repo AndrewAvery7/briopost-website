@@ -254,6 +254,21 @@ for(const icon of manifest.icons||[])if(!existsSync(join(root,icon.src)))fail('s
 const keyFiles=readdirSync(root).filter(f=>/^[0-9a-f]{32}\.txt$/.test(f));
 if(keyFiles.length!==1||read(keyFiles[0]).trim()+'.txt'!==keyFiles[0])fail('Expected one IndexNow key file <key>.txt at the site root, containing its own key');
 
+// Every content page ends at a sign-up action (README "To add a page", step 2; UX audit 2026-11-30, finding 9): a
+// visitor who leaves the home page for a guide, tool or profession page always has a way to join near the end.
+// Pages without the shared header (the legal pages) and the pages whose job is something else are left out.
+const NO_JOIN=new Set(['404.html','film/index.html','beta/index.html','waitlist/confirm/index.html','waitlist/unsubscribe/index.html']);
+const JOIN=/href="(?:\/)?#(?:waitlist|join)"|class="wl-form"/g;
+for(const {file,text} of pages){
+  if(NO_JOIN.has(file)||GENERATED.has(file)||!text.includes('<!--HEADER-->'))continue;
+  const start=text.indexOf('<main'),end=text.indexOf('</main>');
+  if(start<0||end<0)continue;
+  const main=text.slice(start,end);
+  let last=-1;for(const m of main.matchAll(JOIN))last=m.index;
+  if(last<0)fail(file+' has no sign-up action in <main> (a link to /#waitlist or a wl-form)');
+  if(last<main.length*0.6)fail(file+' has no sign-up action near the end of <main>: add a "Become a beta tester" link to /#waitlist after the last section');
+}
+
 for(const p of plannedMissing)warnings.push('link to '+p+' (planned page, not built yet)');
 if(warnings.length){
   console.log('Warnings (not failures):');

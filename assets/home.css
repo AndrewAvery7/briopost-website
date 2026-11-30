@@ -675,7 +675,7 @@ html:not(.js) .d1 .bp-tabs,html:not(.js) .d1 .bp-controls{display:none}
 .d6 .plan-now .plan-when{justify-self: start; padding: 3px 10px; background: var(--orange); color: var(--midnight);}
 .d6 .plan-now ::selection{background: var(--orange); color: var(--midnight);}
 @media (min-width: 900px){
-.d6 .plan-cols{grid-template-columns: 1.15fr 1fr 1fr;}
+.d6 .plan-cols{grid-template-columns: 1.15fr 1fr;}
 }
 .d6 .backcover{position: relative; overflow: hidden; isolation: isolate; background: var(--h300); color: var(--midnight); padding-block: clamp(40px, 4.6vw, 72px); --focus: var(--midnight);}
 .d6 .backcover::before{content: ""; position: absolute; z-index: -1; left: 0; top: 0; bottom: 0; width: 34%; background: var(--h200); clip-path: polygon(0 0, 100% 0, 62% 100%, 0 100%);}
@@ -684,6 +684,8 @@ html:not(.js) .d1 .bp-tabs,html:not(.js) .d1 .bp-controls{display:none}
 .d6 .join-title{font-size: clamp(2.875rem, 6vw, 7.5rem); line-height: .92; letter-spacing: -0.04em;}
 .d6 .join-lead{margin-top: 22px; max-width: 34ch; font-size: clamp(1.1875rem, 1.5vw, 1.5rem); line-height: 1.4; font-weight: 450;}
 .d6 .join-line{margin-top: 16px; font-weight: 600;}
+.d6 .join-duty{margin-top: 10px; max-width: 40ch; color: var(--ink2);}
+.d6 .plan-own{margin-top: 18px; color: var(--ink2);}
 .d6 .join-panel{background: var(--card); border-radius: 16px; padding: clamp(22px, 3vw, 44px); box-shadow: var(--shadow-sheet);}
 .d6 .wl-form fieldset{border: 0; margin: 0; padding: 0; display: grid; gap: 18px; min-width: 0;}
 .d6 .field{display: grid; gap: 6px;}

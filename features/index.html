@@ -41,8 +41,8 @@
 <link rel="stylesheet" href="/assets/features.css">
 <link rel="stylesheet" href="/assets/chrome.css">
 <script>document.documentElement.classList.add('js'); if (location.hash) document.documentElement.classList.add('cv-off');</script>
-<script src="/assets/waitlist.js?v=20261129a" defer></script>
-<script src="/assets/combined.js" defer></script>
+<script src="/assets/waitlist.js?v=20261130a" defer></script>
+<script src="/assets/combined.js?v=2026-11-30-signup-focus" defer></script>
 <script src="/assets/analytics.js" defer></script>
 <script src="/assets/visit.js" defer></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a71b1a473b96486a95287332d69005f2"}'></script>
@@ -78,7 +78,8 @@
   </defs>
 </svg>
 <!--HEADER-->
-<script>document.documentElement.classList.add('js')</script>
+<script>(function(d){d.classList.add('js');var v;try{v=localStorage.getItem('bp-cta')}catch(e){}if(v!=='a'&&v!=='b'){v=Math.random()<.5?'a':'b';try{localStorage.setItem('bp-cta',v)}catch(e){}}d.setAttribute('data-cta',v)})(document.documentElement)</script>
+<style>.cta-b{display:none}html[data-cta="b"] .cta-a{display:none}html[data-cta="b"] .cta-b{display:inline}</style>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="src d5">
 <header class="site-head" id="top">
@@ -95,7 +96,7 @@
     </nav>
     <div class="head-actions">
       <a class="signin-link" href="https://my.briopost.com/">Sign in</a>
-      <a class="btn btn-spark btn-small" href="/#waitlist">Become a beta tester</a>
+      <a class="btn btn-spark btn-small" href="/#waitlist"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
     </div>
   </div>
@@ -109,7 +110,7 @@
         <li><a href="/free-tools/">Free tools</a></li>
         <li><a href="https://my.briopost.com/">Sign in</a></li>
       </ul>
-      <a class="btn btn-spark" href="/#waitlist">Become a beta tester</a>
+      <a class="btn btn-spark" href="/#waitlist"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
     </nav>
   </div>
 </header>
