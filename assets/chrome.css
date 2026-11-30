@@ -184,7 +184,7 @@ html:not(.js) .d5 .nav ul{flex-wrap: wrap; gap: 4px 18px;}
 /* Round 1 fixes (F2): touch targets, current page, skip link, short-screen menu, footer grid at 1920 */
 .d5 .nav a{display:inline-flex;align-items:center;min-height:44px}
 .d5 .nav a[aria-current=page]{background-size:100% 2px}
-.d5 .signin-link{display:inline-flex;align-items:center;min-height:44px}
+.d5 .signin-link{display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
 .d5 .menu-panel{max-height:calc(100vh - 92px);max-height:calc(100dvh - 92px);overflow-y:auto;overscroll-behavior:contain}
 .d5 .menu-panel a[aria-current=page]:not(.btn){background:var(--h100)}
 .d6 .wrap{max-width:1640px;padding-inline:clamp(16px,4vw,64px)}
@@ -221,3 +221,8 @@ html:not(.js) .src.d5:has(> .site-head){position:static}
 /* footer logo: soft lavender glow behind the icon (same as the film's logo slides) */
 footer.foot .foot-brand a{position:relative;display:inline-block;isolation:isolate}
 footer.foot .foot-brand a::before{content:"";position:absolute;z-index:-1;pointer-events:none;left:calc(9.33% - 23.4%);top:50%;width:46.8%;aspect-ratio:1;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle,rgba(160,166,240,.42) 0%,rgba(140,146,222,.20) 34%,rgba(124,129,196,.06) 56%,rgba(18,20,51,0) 70%)}
+/* Launch review fixes (2026-11-29): the form error line reads as an error (it was plain dark bold text at 320 px and on
+   the home page): dark red on the light page (about 7:1 on #f6f4ef), a red bar and a "!" badge, so colour is not the only cue. */
+.form-msg.is-error{color:#A3221B;font-weight:600;padding-left:12px;border-left:3px solid #A3221B}
+.form-msg.is-error::before{content:"!";display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em;margin-right:8px;border-radius:50%;background:#A3221B;color:#fff;font-size:.8em;font-weight:700;line-height:1;vertical-align:.05em}
+#main:focus{outline:none}

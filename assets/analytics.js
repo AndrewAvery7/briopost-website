@@ -1,6 +1,11 @@
 /* Briopost Google Analytics 4 (every feature on, see the consent line below). Loaded on every page with <script src="/assets/analytics.js" defer></script>.
    Off until a Measurement ID is filled in below: with an empty ID this file does nothing at all
-   (no Google request, no cookies, no events). */
+   (no Google request, no cookies, no events).
+   Like Clarity, Ahrefs, the Meta Pixel and the LinkedIn tag below, it never runs on a page whose address or referrer
+   carries a private field (a confirm/unsubscribe token, a beta tester's invite code, an email address, a code or key):
+   the policy says no tracker runs on those personal-link pages. Everywhere else the address bar itself is cleaned first
+   (history.replaceState, below), because Google's automatic page view sends the browser's raw address (dl) whatever
+   page_location says, and it still fires with send_page_view off (checked against the real gtag.js 2026-11-29). */
 (function () {
   'use strict';
 
@@ -19,6 +24,18 @@
   var debug = params.get('ga_debug') === '1';
   if (!/(^|\.)briopost\.com$/.test(location.hostname) && !debug) return;
 
+  // Fields whose value is private. A page whose address or referrer has any of them never loads Google Analytics.
+  var PRIVATE_FIELDS = ['token', 'invite', 'email', 'code', 'key'];
+  function hasPrivate(href) {
+    if (!href) return false;
+    var u;
+    try { u = new URL(href, location.href); } catch (e) { return true; }
+    if (/@|%40/.test(u.search + u.hash)) return true;
+    var hash = new URLSearchParams(u.hash.replace(/^#/, ''));
+    return PRIVATE_FIELDS.some(function (k) { return u.searchParams.has(k) || hash.has(k); });
+  }
+  if (hasPrivate(location.href) || hasPrivate(document.referrer)) return;
+
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
   var gtag = window.gtag;
@@ -33,7 +50,11 @@
   // field is dropped (the confirm/unsubscribe ?token=, a beta tester's personal ?invite= code, an email address, and
   // anything unknown). The #fragment is dropped too. Google never reads the raw address: page_location and
   // page_referrer are always set explicitly.
-  var KEEP = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid', 'gbraid', 'wbraid', 'ref'];
+  // Ad click ids (fbclid for Meta's _fbc, li_fat_id for LinkedIn, msclkid for Microsoft Ads, and similar) stay too: the
+  // address bar is rewritten from this list before the Meta Pixel, the LinkedIn tag and Clarity read it, and dropping
+  // them would stop ad clicks being credited to the ads. They are ad identifiers, never anything the visitor typed.
+  var KEEP = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'gclid', 'gbraid', 'wbraid', 'dclid',
+    'fbclid', 'li_fat_id', 'msclkid', 'ttclid', 'twclid', 'ref'];
   function safeAddress(href) {
     var src;
     try { src = new URL(href, location.href); } catch (e) { return ''; }
@@ -52,6 +73,15 @@
     url.searchParams.set('utm_campaign', 'ref_link');
   }
   config.page_location = url.href;
+  // Google's own page view reads the address the browser shows, so show it the cleaned one: unknown fields and the
+  // attribution rewrite above go into the address bar (nothing else on the site reads any other field; waitlist.js and
+  // visit.js still find ?ref=). The #fragment stays; the debug switches stay so a test run keeps working.
+  try {
+    var bar = new URL(url.href);
+    ['ga_debug', 'clarity_debug', 'ads_debug'].forEach(function (k) { if (params.has(k)) bar.searchParams.set(k, params.get(k)); });
+    var wanted = bar.pathname + bar.search + location.hash;
+    if (wanted !== location.pathname + location.search + location.hash && window.history && history.replaceState) history.replaceState(history.state, '', wanted);
+  } catch (e) { /* if the address cannot be rewritten, Google still gets the cleaned page_location below */ }
   var referrer = document.referrer ? safeAddress(document.referrer) : '';
   if (referrer) config.page_referrer = referrer;
 
