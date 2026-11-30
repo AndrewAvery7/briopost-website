@@ -20,7 +20,10 @@ function runAnalytics(page, referrer = '', nav = {}) {
   const tags = [];
   const masked = [];
   const listeners = {};
-  const window = { addEventListener() {}, removeEventListener() {}, requestIdleCallback: fn => fn() };
+  const location = new URL(page);
+  // history.replaceState rewrites the address bar, as in a browser (analytics.js cleans it before Google's tag loads).
+  const history = { state: null, replaceState(_s, _t, url) { const n = new URL(url, location.href); location.pathname = n.pathname; location.search = n.search; location.hash = n.hash; } };
+  const window = { addEventListener() {}, removeEventListener() {}, requestIdleCallback: fn => fn(), history };
   const document = {
     referrer,
     readyState: 'complete',
@@ -30,7 +33,7 @@ function runAnalytics(page, referrer = '', nav = {}) {
     querySelectorAll: sel => [{ setAttribute: (k, v) => masked.push([sel, k, v]) }],
     body: { hasAttribute: () => false },
   };
-  const ctx = vm.createContext({ URL, URLSearchParams, location: new URL(page), document, window, navigator: nav });
+  const ctx = vm.createContext({ URL, URLSearchParams, location, document, window, history, navigator: nav });
   vm.runInContext(analytics, ctx, { timeout: 1500, filename: 'analytics.js' });
   const appended = all.filter(src => src.includes('googletagmanager.com'));
   const clarityTags = all.filter(src => src.includes('clarity.ms'));
@@ -40,7 +43,20 @@ function runAnalytics(page, referrer = '', nav = {}) {
   const linkedinTags = all.filter(src => String(src).includes('snap.licdn.com'));
   const metaQueue = ((window.fbq && window.fbq.queue) || []).map(a => Array.from(a));
   const fire = (type, detail) => (listeners[type] || []).forEach(fn => fn({ detail }));
-  return { dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended, clarityTags, clarityQueue, masked, ahrefsTags, metaTags, linkedinTags, metaQueue, fire, window };
+  return { address: location.href, dataLayer: (window.dataLayer || []).map(a => Array.from(a)), appended, clarityTags, clarityQueue, masked, ahrefsTags, metaTags, linkedinTags, metaQueue, fire, window };
+}
+// A model of what Google's gtag.js really does with the data layer (checked against the real script in
+// scripts/test-analytics-gtag.mjs): the automatic page view that "config" starts carries the address the BROWSER shows
+// (without the #fragment) as dl, whatever page_location says, and it fires even with send_page_view false; an event carries
+// its own page_location when it has one. `shown` is the address bar after analytics.js ran. Returns every page view.
+function sentAddresses(dataLayer, shown) {
+  const out = [];
+  const bar = new URL(shown); bar.hash = '';
+  for (const entry of dataLayer) {
+    if (entry[0] === 'config') out.push({ how: 'automatic page view', dl: bar.href });
+    if (entry[0] === 'event') out.push({ how: 'event ' + entry[1], dl: (entry[2] && entry[2].page_location) || bar.href });
+  }
+  return out;
 }
 function addresses(dataLayer) {
   const out = [];
@@ -51,14 +67,45 @@ function addresses(dataLayer) {
   return out;
 }
 
-// 1. A beta tester link with an invite, a token, an email and an unknown field.
+// 1a. Pages whose address or referrer carries a private field (token, invite, email, code, key): Google Analytics does not
+// run at all (finding #32: the confirm and unsubscribe pages sent the ?token= link code to Google).
 {
-  const page = 'https://briopost.com/?ref=beta-testers&invite=' + INVITE + '&token=' + TOKEN + '&email=' + encodeURIComponent(EMAIL) + '&foo=bar#waitlist';
-  const ref = 'https://briopost.com/how-to-make-a-linkedin-carousel/?invite=' + INVITE + '&utm_source=x';
-  const { dataLayer, appended } = runAnalytics(page, ref);
+  const bad = [
+    ['https://briopost.com/waitlist/confirm/?token=' + TOKEN, ''],
+    ['https://briopost.com/waitlist/unsubscribe/?token=' + TOKEN, ''],
+    ['https://briopost.com/?ref=beta-testers&invite=' + INVITE + '&foo=bar#waitlist', ''],
+    ['https://briopost.com/?email=' + encodeURIComponent(EMAIL), ''],
+    ['https://briopost.com/?code=abc123', ''],
+    ['https://briopost.com/?key=abc123', ''],
+    ['https://briopost.com/waitlist/#token=' + TOKEN, ''],
+    ['https://briopost.com/features/', 'https://briopost.com/?invite=' + INVITE],
+    ['https://briopost.com/features/', 'https://briopost.com/waitlist/confirm/?token=' + TOKEN],
+  ];
+  for (const [page, ref] of bad) {
+    const r = runAnalytics(page, ref);
+    expect(r.appended.length === 0 && r.dataLayer.length === 0 && !r.window.gtag, 'Google Analytics ran on ' + page + (ref ? ' (referrer ' + ref + ')' : ''));
+    expect(sentAddresses(r.dataLayer, r.address).length === 0, 'Google Analytics would send a page view for ' + page);
+    expect(r.address === page, 'analytics.js rewrote the address bar of a page it skips: ' + page);
+  }
+}
+
+// 1. A campaign link with an unknown field and a #fragment: the address Google gets is rebuilt from the allowlist, and no
+// page view (automatic or explicit) can carry the raw address.
+{
+  const page = 'https://briopost.com/?ref=beta-testers&foo=bar#waitlist';
+  const ref = 'https://briopost.com/how-to-make-a-linkedin-carousel/?foo=1&utm_source=x';
+  const { dataLayer, appended, address } = runAnalytics(page, ref);
   const all = JSON.stringify(dataLayer);
   const list = addresses(dataLayer);
   expect(appended.length === 1, 'tracker script not added');
+  expect(!/foo=/.test(address) && address.endsWith('#waitlist') && new URL(address).searchParams.get('ref') === 'beta-testers', 'the address bar must be cleaned before Google reads it (unknown fields out, ref and #fragment kept): ' + address);
+  expect(dataLayer.filter(a => a[0] === 'event' && a[1] === 'page_view').length === 0, 'an extra page_view event would count every visit twice (Google already sends one)');
+  const sent = sentAddresses(dataLayer, address);
+  expect(sent.length === 1, 'exactly one page view should be sent, got ' + sent.length);
+  for (const s of sent) {
+    expect(!/foo=|#/.test(s.dl), s.how + ' would send the raw address to Google: ' + s.dl);
+    expect(new URL(s.dl).searchParams.get('ref') === 'beta-testers' && new URL(s.dl).searchParams.get('utm_source') === 'beta-testers', s.how + ': address lost ref or the ?ref= source');
+  }
   expect(list.some(a => a.command === 'set') && list.some(a => a.command === 'config'), 'page_location must be set with both gtag set and config');
   for (const a of list) {
     expect(typeof a.page_location === 'string' && a.page_location, a.command + ': page_location is not set explicitly');
@@ -69,7 +116,7 @@ function addresses(dataLayer) {
     expect(u.searchParams.get('utm_source') === 'beta-testers' && u.searchParams.get('utm_medium') === 'referral', a.command + ': ?ref= is not counted as the source');
     expect(a.page_referrer && !new URL(a.page_referrer).searchParams.has('invite'), a.command + ': page_referrer missing or keeps invite');
   }
-  for (const secret of [INVITE, TOKEN, EMAIL, encodeURIComponent(EMAIL), 'invite', 'token']) expect(!all.includes(secret), 'Google Analytics data contains ' + secret);
+  for (const secret of ['foo', '#waitlist']) expect(!all.includes(secret), 'Google Analytics data contains ' + secret);
 }
 
 // 1b. Every Google Analytics feature is on (owner decision 2026-11-29): all four consent types granted before the
@@ -92,15 +139,18 @@ function addresses(dataLayer) {
 // 2. Campaign links keep every approved attribution field.
 {
   const fields = { utm_source: 'news', utm_medium: 'email', utm_campaign: 'launch', utm_term: 'carousel', utm_content: 'top', utm_id: '7', gclid: 'g1', gbraid: 'g2', wbraid: 'g3', ref: 'friend' };
-  const page = 'https://briopost.com/linkedin-carousel-maker/?' + new URLSearchParams(fields) + '&invite=' + INVITE + '&token=' + TOKEN;
-  const { dataLayer } = runAnalytics(page);
+  const page = 'https://briopost.com/linkedin-carousel-maker/?' + new URLSearchParams(fields) + '&session=abc&foo=bar';
+  const { dataLayer, address } = runAnalytics(page);
   for (const a of addresses(dataLayer)) {
     const u = new URL(a.page_location);
     for (const [k, v] of Object.entries(fields)) expect(u.searchParams.get(k) === v, a.command + ': lost ' + k);
-    expect(!u.searchParams.has('invite') && !u.searchParams.has('token'), a.command + ': private field kept with utm tags');
+    expect(!u.searchParams.has('session') && !u.searchParams.has('foo'), a.command + ': unknown field kept with utm tags');
     expect(a.page_referrer === undefined, a.command + ': page_referrer set without a referrer');
   }
-  expect(!JSON.stringify(dataLayer).includes(INVITE), 'invite leaks with utm tags');
+  for (const s of sentAddresses(dataLayer, address)) {
+    expect(!/session=|foo=/.test(s.dl), s.how + ' sends unknown fields with utm tags');
+    for (const [k, v] of Object.entries(fields)) expect(new URL(s.dl).searchParams.get(k) === v, s.how + ': lost ' + k);
+  }
 }
 
 // 3. waitlist.js takes the invite out of the address bar, keeps it for a refresh, and only on a tester link.
@@ -208,4 +258,4 @@ if (problems.length) {
   console.error('Analytics privacy test failed:\n  - ' + problems.join('\n  - '));
   process.exit(1);
 }
-console.log('Analytics privacy test passed (invite, token, email and unknown fields never reach Google Analytics; Clarity skips private pages and masks every form, text box and tool; Ahrefs, Meta and LinkedIn skip private pages and Meta gets no form details; no consent banner anywhere).');
+console.log('Analytics privacy test passed (Google Analytics skips every private-link page, and elsewhere the address bar is cleaned before Google reads it so no page view carries a raw address; unknown fields never reach it; Clarity skips private pages and masks every form, text box and tool; Ahrefs, Meta and LinkedIn skip private pages and Meta gets no form details; no consent banner anywhere).');

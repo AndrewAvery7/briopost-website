@@ -27,6 +27,27 @@
     return body && typeof body.error === 'string' && body.error.trim() ? body.error.trim().slice(0, 300) : fallback;
   }
 
+  // Cloudflare Turnstile (bot check). Used only when the form carries a non-empty data-turnstile-sitekey; with none, the
+  // form behaves exactly as before and nothing is requested from Cloudflare. Its script loads the first time someone
+  // starts filling in the form (or presses the button), never with the page. The challenge is invisible unless the
+  // visitor must interact.
+  var turnstileScript = null;
+  function turnstileError() { var err = new Error('turnstile'); err.turnstile = true; return err; }
+  function loadTurnstile() {
+    if (turnstileScript) return turnstileScript;
+    turnstileScript = new Promise(function (resolve, reject) {
+      if (window.turnstile) { resolve(window.turnstile); return; }
+      var tag = document.createElement('script');
+      tag.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      tag.async = true;
+      tag.defer = true;
+      tag.onload = function () { if (window.turnstile) resolve(window.turnstile); else { turnstileScript = null; reject(turnstileError()); } };
+      tag.onerror = function () { turnstileScript = null; reject(turnstileError()); };
+      document.head.appendChild(tag);
+    });
+    return turnstileScript;
+  }
+
   // ---------- Home page forms ----------
   // Two forms share this code: the short one in the hero (prefix "hw": first name and email) and the full one in the
   // #waitlist section (prefix "wl": adds the optional role). One status check opens or closes both.
@@ -67,7 +88,10 @@
   // Open beta (the app's launch switch "open_beta", read from /status): every confirmed sign-up gets a beta account, so
   // every visitor sees the tester wording.
   var openBeta = false;
-  var asTester = function () { return testerLink || openBeta; };
+  // The beta is full (/status says full: true, from the testers list reaching its limit): sign-ups still work, but they
+  // join a waiting list, so no page promises a beta account.
+  var full = false;
+  var asTester = function () { return !full && (testerLink || openBeta); };
   // The sign-in address the API sends back is used only if it is one of Briopost's own app addresses.
   var safeSignIn = function (url) {
     return typeof url === 'string' && /^https:\/\/(my|staging)\.briopost\.com\/$/.test(url) ? url : 'https://my.briopost.com/';
@@ -114,16 +138,68 @@
     var doneText = el('done-text');
     var startedAt = Date.now();
     var busy = false;
+    var sitekey = (form.getAttribute('data-turnstile-sitekey') || '').trim();
+    var offer = document.getElementById(prefix === 'hw' ? 'hw-offer' : 'wl-consent');
+    var next = el('next'); // "We email you to confirm. Then we send beta invitations...": not for an invited tester
+    // The consent line always keeps its Privacy Policy link, whatever words replace the rest of the line.
+    var privacyLink = offer && offer.querySelector('a[href="/privacy/"]');
+    var setOffer = function (text) {
+      if (!offer) return;
+      var link = privacyLink ? privacyLink.cloneNode(true) : document.createElement('a');
+      if (!privacyLink) { link.href = '/privacy/'; link.textContent = 'Privacy Policy'; }
+      offer.textContent = text + ' ';
+      offer.appendChild(link);
+    };
     var invited = function () {
-      submitHTML = submitHTML.replace(/Become a beta tester|Save my spot/, 'Become a beta tester');
+      submitHTML = submitHTML.replace(/Become a beta tester|Save my spot|Join the waiting list/, 'Become a beta tester');
       submit.innerHTML = submitHTML;
-      var offer = document.getElementById(prefix === 'hw' ? 'hw-offer' : 'wl-consent');
-      var next = el('next'); // "We email you to confirm. Then we send beta invitations...": not for an invited tester
       if (next) next.hidden = true;
-      if (offer) offer.textContent = (testerLink ? 'You\u2019re invited to be a Briopost beta tester. ' : 'Join the Briopost beta. ')
-        + 'Enter your first name and email, confirm your email, and your free beta account is ready. The beta is free, with AI credits included. We\u2019ll only email you about your beta account and Briopost\u2019s launch.';
+      setOffer((testerLink ? 'You\u2019re invited to be a Briopost beta tester. ' : 'Join the Briopost beta. ')
+        + 'Enter your first name and email, confirm your email, and your free beta account is ready. The beta is free, with AI credits included. We\u2019ll only email you about your beta account and Briopost\u2019s launch.');
+    };
+    // The beta is full: the same form, in waiting-list words, with no promise of an account.
+    var waiting = function () {
+      submitHTML = submitHTML.replace(/Become a beta tester|Save my spot/, 'Join the waiting list');
+      submit.innerHTML = submitHTML;
+      setOffer('The beta is full for now. Enter your first name and email and confirm your email to join the waiting list, and we\u2019ll email you as soon as a place opens. We\u2019ll only email you about your place and Briopost\u2019s launch.');
+      if (next) { next.textContent = 'We email you to confirm. Then you\u2019re on the list, and we email you as soon as a place opens.'; next.hidden = false; }
+      var lead = prefix === 'wl' ? document.querySelector('.join-lead') : null;
+      if (lead) lead.textContent = 'The beta is full for now. Leave your first name and email to join the waiting list, and we\u2019ll email you as soon as a place opens.';
     };
     if (testerLink) invited();
+
+    // The bot check token for one sign-up (empty when the form has no site key).
+    var tsId = null;
+    var tsBox = null;
+    var tsHandlers = null;
+    var getToken = function () {
+      if (!sitekey) return Promise.resolve('');
+      return loadTurnstile().then(function (ts) {
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () { tsHandlers = null; reject(turnstileError()); }, 25000);
+          tsHandlers = {
+            ok: function (token) { clearTimeout(timer); tsHandlers = null; resolve(token); },
+            bad: function () { clearTimeout(timer); tsHandlers = null; reject(turnstileError()); }
+          };
+          if (tsId === null) {
+            tsBox = document.createElement('div');
+            submit.parentNode.insertBefore(tsBox, submit);
+            tsId = ts.render(tsBox, {
+              sitekey: sitekey,
+              execution: 'execute',
+              appearance: 'interaction-only',
+              callback: function (token) { if (tsHandlers) tsHandlers.ok(token); },
+              'error-callback': function () { if (tsHandlers) tsHandlers.bad(); return true; },
+              'timeout-callback': function () { if (tsHandlers) tsHandlers.bad(); }
+            });
+          } else {
+            ts.reset(tsId);
+          }
+          ts.execute(tsId);
+        });
+      });
+    };
+    if (sitekey) form.addEventListener('focusin', function () { loadTurnstile().catch(function () { /* tried again on submit */ }); }, { once: true });
 
     var say = function (text, kind) {
       msg.textContent = text || '';
@@ -170,11 +246,45 @@
         strong.textContent = email;
         doneText.appendChild(strong);
         doneText.appendChild(document.createTextNode(asTester()
-          ? '. Click it to confirm your email, and your beta account is ready. If it isn’t there in a few minutes, check your spam folder.'
-          : '. Click it to confirm your email. If it isn’t there in a few minutes, check your spam folder.'));
+          ? '. Click it to confirm your email, and your beta account is ready.'
+          : full
+            ? '. Click it to confirm your email. You’ll then be on the waiting list, and we’ll email you as soon as a place opens.'
+            : '. Click it to confirm your email.'));
+        // A way out for a mistyped address or a missing email. The server sends a new link at most once every 10 minutes.
+        var help = document.createElement('span');
+        help.style.display = 'block';
+        help.style.marginTop = '14px';
+        help.style.fontSize = '.95em';
+        var again = document.createElement('button');
+        again.type = 'button';
+        again.textContent = 'Wrong address? Use a different one';
+        again.style.cssText = 'display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer';
+        again.addEventListener('click', function () { homeForms.forEach(function (f) { f.reset(f.finish === finish); }); });
+        help.appendChild(again);
+        help.appendChild(document.createElement('br'));
+        help.appendChild(document.createTextNode('Didn’t get it? Check your spam folder, or write to '));
+        var mail = document.createElement('a');
+        mail.href = 'mailto:' + CONTACT;
+        mail.textContent = CONTACT;
+        help.appendChild(mail);
+        help.appendChild(document.createTextNode('.'));
+        doneText.appendChild(help);
       }
       done.hidden = false;
       if (!quiet) { doneTitle.focus(); if (doneTitle.scrollIntoView) doneTitle.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+    };
+
+    // Back to the empty form (after "Wrong address? Use a different one").
+    var reset = function (focus) {
+      var panel = form.parentElement;
+      panel.style.minHeight = '';
+      done.hidden = true;
+      doneText.textContent = '';
+      form.hidden = false;
+      emailInput.value = '';
+      say('');
+      startedAt = Date.now();
+      if (focus) emailInput.focus();
     };
 
     form.addEventListener('submit', function (event) {
@@ -204,15 +314,18 @@
       submit.textContent = 'Saving…';
       say('Sending…');
 
-      postJSON(api, '/join', {
-        firstName: firstName,
-        email: email,
-        role: roleInput ? (roleInput.value || '') : '',
-        source: source,
-        invite: invite || undefined,
-        website: honeypot.value,
-        startedAt: startedAt
-      }, 15000).then(function (r) {
+      getToken().then(function (token) {
+        return postJSON(api, '/join', {
+          firstName: firstName,
+          email: email,
+          role: roleInput ? (roleInput.value || '') : '',
+          source: source,
+          invite: invite || undefined,
+          website: honeypot.value,
+          startedAt: startedAt,
+          turnstileToken: token || undefined
+        }, 15000);
+      }).then(function (r) {
         var body = r.body || {};
         if (r.http === 200 && body.ok && (body.status === 'check_email' || body.status === 'already_confirmed')) {
           // Close every home-page form, so nobody is offered a second sign-up after "Check your inbox."
@@ -231,7 +344,12 @@
         if (r.http === 429) { say(serverText(body, 'Too many tries. Please wait a few minutes.'), 'error'); return; }
         if (r.http === 400) { say(serverText(body, 'Please check your first name and email address.'), 'error'); return; }
         say('Something went wrong on our side. Please try again in a moment, or write to ' + CONTACT + '.', 'error');
-      }).catch(function () {
+      }).catch(function (err) {
+        if (err && err.turnstile) {
+          signal({ action: 'error', form: form.id, reason: 'turnstile' });
+          say('We couldn’t check that you’re a person. Please reload the page and try again, or write to ' + CONTACT + '.', 'error');
+          return;
+        }
         signal({ action: 'error', form: form.id, reason: 'network' });
         say('We couldn’t reach the sign-up service. Please check your connection and try again, or write to ' + CONTACT + '.', 'error');
       }).finally(function () {
@@ -242,7 +360,7 @@
       });
     });
 
-    return { api: api, open: open, closed: showClosed, finish: finish, invited: invited };
+    return { api: api, open: open, closed: showClosed, finish: finish, invited: invited, waiting: waiting, reset: reset };
   }
 
   var homeForms = ['hw', 'wl'].map(setupForm).filter(Boolean);
@@ -251,7 +369,12 @@
     call(homeForms[0].api, '/status', { method: 'GET' }, 8000).then(function (r) {
       var isOpen = r.http === 200 && r.body && r.body.open === true;
       openBeta = isOpen && r.body.openBeta === true;
-      homeForms.forEach(function (f) { if (isOpen) { f.open(); if (openBeta && !testerLink) f.invited(); } else f.closed(); });
+      full = isOpen && r.body.full === true;
+      homeForms.forEach(function (f) {
+        if (!isOpen) { f.closed(); return; }
+        f.open();
+        if (full) f.waiting(); else if (openBeta && !testerLink) f.invited();
+      });
     }).catch(function () { homeForms.forEach(function (f) { f.closed(); }); });
   }
 
@@ -315,9 +438,15 @@
                 // The beta testers list is full (100 places): they stay on the list for the next opening.
                 settle('You’re on the list.');
                 show('ok', 'We’ve reached the maximum number of beta testers for now. You’re on the list, and we’ll email you as soon as a place opens.');
+              } else if (body.tester.status === 'already_has_account') {
+                // Confirmed again by someone whose beta account already exists.
+                settle('You already have an account.');
+                show('ok', 'You already have a Briopost account. Sign in at my.briopost.com with the email address you used (Google, LinkedIn, or an emailed sign-in link).');
+                appendLink(out, body.tester.signInUrl, 'Sign in to Briopost');
               } else {
+                // "failed" (the Briopost team was told and will add the account) or a status this page doesn't know yet.
                 settle('You’re confirmed.');
-                show('ok', 'We’re setting up your beta account and will email you the sign-in address shortly.');
+                show('ok', 'We’re setting up your beta account and will email you the sign-in address shortly. If you don’t hear from us within a day, write to ' + CONTACT + '.');
               }
             } else {
               if (status !== 'invalid') settle(action === 'confirm' ? 'You’re confirmed.' : 'You’re unsubscribed.');
