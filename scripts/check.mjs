@@ -269,6 +269,29 @@ for(const {file,text} of pages){
   if(last<main.length*0.6)fail(file+' has no sign-up action near the end of <main>: add a "Become a beta tester" link to /#waitlist after the last section');
 }
 
+// "Did you mean ...@gmail.com?" rules in assets/waitlist.js (a copy of the app repo's shared/emailTypo.ts): run the
+// script in a bare sandbox and test the suggestions, including the gmsil.com typo that started it (2026-11-30).
+{
+  const vm=await import('node:vm');
+  const noop=()=>{};
+  const doc={getElementById:()=>null,querySelector:()=>null,addEventListener:noop,dispatchEvent:noop,createElement:()=>({}),head:{appendChild:noop}};
+  const win={};
+  const sandbox={window:win,document:doc,location:{search:'',pathname:'/',hash:''},history:{},sessionStorage:{getItem:()=>null,setItem:noop,removeItem:noop},
+    URLSearchParams,CustomEvent:function(){},setTimeout,clearTimeout,fetch:()=>Promise.reject(new Error('no network in checks')),console};
+  vm.runInNewContext(read(join(root,'assets','waitlist.js')),sandbox);
+  const suggest=win.briopostSuggestEmail;
+  if(typeof suggest!=='function')fail('assets/waitlist.js no longer exposes briopostSuggestEmail');
+  const cases={'sam@gmsil.com':'sam@gmail.com','sam@gmial.com':'sam@gmail.com','sam@gmail.con':'sam@gmail.com','sam@gmail.co':'sam@gmail.com',
+    'sam@hotmial.com':'sam@hotmail.com','sam@yaho.com':'sam@yahoo.com','sam@outlok.con':'sam@outlook.com','sam@aol.con':'sam@aol.com',
+    'sam@acme.con':'sam@acme.com','sam@acme.ogr':'sam@acme.org','sam@gmail.com':null,'sam@acme.com':null,'sam@ge.com':null,
+    'sam@msc.com':null,'sam@cloud.com':null,'sam@hotmail.fr':null,'sam@startup.co':null,'sam@gmail':null,'':null};
+  for(const [typed,meant] of Object.entries(cases)){
+    const got=suggest(typed);
+    if(got!==meant)fail('Email typo check: '+JSON.stringify(typed)+' gave '+JSON.stringify(got)+', expected '+JSON.stringify(meant));
+  }
+  console.log('Email typo suggestions passed ('+Object.keys(cases).length+' cases).');
+}
+
 for(const p of plannedMissing)warnings.push('link to '+p+' (planned page, not built yet)');
 if(warnings.length){
   console.log('Warnings (not failures):');

@@ -697,6 +697,16 @@ html:not(.js) .d1 .bp-tabs,html:not(.js) .d1 .bp-controls{display:none}
 .d6 .field input[aria-invalid="true"]{border-color: #B3261E;}
 .d6 .field-error{font-size: .875rem; font-weight: 600; color: #A3221B; min-height: 0;}
 .d6 .field-error:empty{display: none;}
+.d6 .field{align-content: start;}
+.d6 .field-hint{font-size: .875rem; line-height: 1.45; color: var(--ink-2); overflow-wrap: break-word; border-radius: 10px; transition: background-color .2s ease, padding .2s ease;}
+.d6 .field-hint[hidden]{display: none;}
+.d6 .field-hint strong{color: var(--ink); font-weight: 650;}
+.d6 .field-hint .hint-actions{display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 2px;}
+.d6 .field-hint button{padding: 4px 0; border: 0; background: none; font: inherit; font-weight: 650; color: var(--ink); text-decoration: underline; text-decoration-color: var(--spark); text-decoration-thickness: 2px; text-underline-offset: .22em; cursor: pointer;}
+.d6 .field-hint button.is-quiet{font-weight: 500; color: var(--ink-2); text-decoration-color: currentColor; text-decoration-thickness: 1px;}
+.d6 .field-hint button:focus-visible{outline: 3px solid var(--midnight); outline-offset: 2px; border-radius: 4px;}
+.d6 .field-hint.is-asked{background: var(--h100); padding: 10px 12px;}
+@media (prefers-reduced-motion: reduce){.d6 .field-hint{transition: none;}}
 .d6 fieldset[disabled] input,.d6 fieldset[disabled] select{background: var(--h100);}
 .d6 .hp{position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden;}
 .d6 .consent,.d6 .next-step{font-size: .875rem; color: var(--ink-2);}
