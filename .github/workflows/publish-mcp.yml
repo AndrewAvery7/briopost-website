@@ -1,0 +1,82 @@
+name: Publish to the MCP Registry
+
+# Lists Briopost's remote MCP server (https://my.briopost.com/mcp) in the
+# official MCP Registry as com.briopost/briopost, so agents and the
+# directories that read the registry can find it.
+#
+# Ownership of the com.briopost namespace is proved over HTTP: the registry
+# reads the public key at https://briopost.com/.well-known/mcp-registry-auth,
+# and this job signs with the matching private key, kept in the repository
+# secret MCP_PRIVATE_KEY (hex Ed25519 seed). To replace the key, write a new
+# public key to that file and the new private key to the secret together.
+#
+# Runs when server.json changes on main, or by hand. Bump "version" in
+# server.json for each new listing: the registry refuses to republish one.
+on:
+  push:
+    branches: [main]
+    paths: [server.json, .well-known/mcp-registry-auth, .github/workflows/publish-mcp.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the manifest and that the server answers
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          len=$(jq -r '.description | length' server.json)
+          [ "$len" -le 100 ] || fail "server.json description is $len characters; the registry rejects anything over 100"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://my.briopost.com/mcp -H 'content-type: application/json' -d '{}')
+          [ "$code" = "401" ] || fail "https://my.briopost.com/mcp answered $code, expected 401 (sign-in required)"
+          echo "ok: $(jq -r .name server.json) $(jq -r .version server.json), description $len/100"
+
+      # GitHub Pages publishes the key file a minute or two after the merge.
+      - name: Wait until briopost.com serves this key file
+        run: |
+          set -euo pipefail
+          want=$(cat .well-known/mcp-registry-auth)
+          for attempt in $(seq 1 30); do
+            got=$(curl -s "https://briopost.com/.well-known/mcp-registry-auth?t=$attempt" || true)
+            [ "$got" = "$want" ] && { echo "key file is live"; exit 0; }
+            sleep 20
+          done
+          echo "::error::briopost.com does not serve the committed key file"; exit 1
+
+      - name: Install mcp-publisher
+        env:
+          MCP_PUBLISHER_VERSION: v1.7.9
+          MCP_PUBLISHER_SHA256: ab128162b0616090b47cf245afe0a23f3ef08936fdce19074f5ba0a4469281ac
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSLo "$archive" "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${archive}"
+          echo "${MCP_PUBLISHER_SHA256}  ${archive}" | sha256sum --check --strict
+          tar xzf "$archive" mcp-publisher
+
+      - name: Authenticate as briopost.com
+        env:
+          MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
+        run: ./mcp-publisher login http --domain briopost.com
+
+      - name: Publish
+        run: ./mcp-publisher publish
+
+      - name: Confirm the registry lists it
+        run: |
+          set -euo pipefail
+          name=$(jq -r '.name' server.json)
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            sleep $(( attempt * 4 ))
+            found=$(curl -sS "https://registry.modelcontextprotocol.io/v0.1/servers?search=briopost" \
+              | jq -r --arg n "$name" '.servers[]?.server | select(.name == $n) | .name' | head -1)
+            [ -n "$found" ] && { echo "listed as $found"; exit 0; }
+            echo "not visible yet (attempt $attempt)"
+          done
+          echo "::error::publish reported success but $name is not in the registry"; exit 1
