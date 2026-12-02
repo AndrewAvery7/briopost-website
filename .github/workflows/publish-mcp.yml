@@ -12,7 +12,9 @@ name: Publish to the MCP Registry
 # public key to that file and the new private key to the secret together.
 #
 # Runs when server.json changes on main, or by hand. Bump "version" in
-# server.json for each new listing: the registry refuses to republish one.
+# server.json for each new listing: the registry refuses to republish one,
+# so a run whose version is already listed (for example after a change to
+# this file only) checks it and stops there without failing.
 on:
   push:
     branches: [main]
@@ -50,7 +52,22 @@ jobs:
           done
           echo "::error::briopost.com does not serve the committed key file"; exit 1
 
+      - name: Skip if this version is already listed
+        id: listed
+        run: |
+          set -euo pipefail
+          name=$(jq -r '.name' server.json); version=$(jq -r '.version' server.json)
+          code=$(curl -s -o /dev/null -w '%{http_code}'             "https://registry.modelcontextprotocol.io/v0.1/servers/$(jq -rn --arg n "$name" '$n|@uri')/versions/$(jq -rn --arg v "$version" '$v|@uri')")
+          case "$code" in
+            200) echo "::notice::$name $version is already in the registry; nothing to publish. Bump version in server.json to publish a change."
+                 echo "skip=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "$name $version is not listed yet; publishing"
+                 echo "skip=false" >> "$GITHUB_OUTPUT" ;;
+            *)   echo "::error::registry answered $code when checking $name $version"; exit 1 ;;
+          esac
+
       - name: Install mcp-publisher
+        if: steps.listed.outputs.skip != 'true'
         env:
           MCP_PUBLISHER_VERSION: v1.7.9
           MCP_PUBLISHER_SHA256: ab128162b0616090b47cf245afe0a23f3ef08936fdce19074f5ba0a4469281ac
@@ -62,14 +79,17 @@ jobs:
           tar xzf "$archive" mcp-publisher
 
       - name: Authenticate as briopost.com
+        if: steps.listed.outputs.skip != 'true'
         env:
           MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
         run: ./mcp-publisher login http --domain briopost.com --private-key "$MCP_PRIVATE_KEY"
 
       - name: Publish
+        if: steps.listed.outputs.skip != 'true'
         run: ./mcp-publisher publish
 
       - name: Confirm the registry lists it
+        if: steps.listed.outputs.skip != 'true'
         run: |
           set -euo pipefail
           name=$(jq -r '.name' server.json)
