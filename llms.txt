@@ -10,7 +10,8 @@
 - Plan the month on a calendar, with series, repeats with fresh wording, a first comment and follow-up comments.
 - Share for review: client review links (no account needed to approve or comment), share links, and PDF or image exports.
 - You approve: every post waits until you confirm it, then it posts at the time you choose.
-- Teams with owner, admin and member roles; an assistant connection and an API; a "Send to Briopost" bookmark.
+- Teams with owner, admin and member roles; an API; a "Send to Briopost" bookmark.
+- Works with Claude through MCP: a built-in remote MCP server at https://my.briopost.com/mcp (Claude signs in with OAuth; tools that cannot sign in use a personal token). Claude can draft carousels and posts, edit slides, upload media and put drafts on the calendar, but it can never confirm or publish a post: every post waits for the user's OK. Each connection has a monthly AI spend limit.
 
 ## Facts
 
@@ -31,6 +32,7 @@
 - [LinkedIn carousel size](https://briopost.com/linkedin-carousel-size/): 1080x1350 (4:5, the default), 1080x1080 and 1080x1920 carousel sizes, graphic sizes up to 1920x1080 and the 1584x396 banner, and how to export a sharp PDF.
 - [LinkedIn post generator](https://briopost.com/linkedin-post-generator/): text posts, polls and carousels drafted from your own words or a voice note of up to three minutes (the recording isn't kept), plus weekly post ideas.
 - [LinkedIn content calendar](https://briopost.com/linkedin-content-calendar/): one calendar for every post, Plan a series, repeats with fresh wording, first comment and follow-ups; every post needs your OK.
+- [Claude and MCP](https://briopost.com/linkedin-mcp/): connect Claude to Briopost through MCP, what Claude can and cannot do, and how to connect.
 - [LinkedIn post approval](https://briopost.com/linkedin-post-approval/): client review links (up to 20 posts, 14 days, no account needed to approve or comment), share links and embeds, and your own final confirm.
 - [LinkedIn poll ideas](https://briopost.com/linkedin-polls/): poll ideas by purpose, how to write the question and options, LinkedIn's own poll rules from LinkedIn Help (linked), and Briopost's poll editor (a question and 2 to 4 options).
 - [LinkedIn graphics](https://briopost.com/linkedin-graphics/): single-image graphics in your brand: 100 designs, five sizes including the 1584x396 profile banner, download as PNG or plan it on the calendar.

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LinkedIn Post Tool That Works With Claude (MCP) | Briopost</title>
+<meta name="description" content="Connect Claude to Briopost through MCP and draft LinkedIn carousels and posts in your brand. Claude can draft and schedule, but nothing posts without your OK.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<link rel="canonical" href="https://briopost.com/linkedin-mcp/">
+<meta name="theme-color" content="#D6D8F0">
+<link rel="icon" href="/assets/briopost-icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Briopost">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://briopost.com/linkedin-mcp/">
+<meta property="og:title" content="LinkedIn Post Tool That Works With Claude (MCP) | Briopost">
+<meta property="og:description" content="Connect Claude to Briopost through MCP and draft LinkedIn carousels and posts in your brand. Claude can draft and schedule, but nothing posts without your OK.">
+<meta property="og:image" content="https://briopost.com/assets/briopost-share-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Briopost logo beside a sample LinkedIn post reading One idea. Ready to post.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LinkedIn Post Tool That Works With Claude (MCP) | Briopost">
+<meta name="twitter:description" content="Connect Claude to Briopost through MCP and draft LinkedIn carousels and posts in your brand. Claude can draft and schedule, but nothing posts without your OK.">
+<meta name="twitter:image" content="https://briopost.com/assets/briopost-share-card.png">
+<meta name="twitter:image:alt" content="The Briopost logo beside a sample LinkedIn post reading One idea. Ready to post.">
+<link rel="preload" href="/assets/bricolage-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/brand-tokens.css">
+<link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/chrome.css">
+<link rel="stylesheet" href="/assets/pages/guides.css">
+<script src="/assets/analytics.js" defer></script>
+<script src="/assets/visit.js" defer></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a71b1a473b96486a95287332d69005f2"}'></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","@id":"https://briopost.com/linkedin-mcp/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://briopost.com/"},{"@type":"ListItem","position":2,"name":"Claude and MCP","item":"https://briopost.com/linkedin-mcp/"}]},{"@type":"WebPage","@id":"https://briopost.com/linkedin-mcp/#webpage","url":"https://briopost.com/linkedin-mcp/","name":"LinkedIn Post Tool That Works With Claude (MCP) | Briopost","description":"Connect Claude to Briopost through MCP and draft LinkedIn carousels and posts in your brand. Claude can draft and schedule, but nothing posts without your OK.","isPartOf":{"@id":"https://briopost.com/#website"},"breadcrumb":{"@id":"https://briopost.com/linkedin-mcp/#breadcrumb"},"inLanguage":"en-US"},{"@type":"FAQPage","@id":"https://briopost.com/linkedin-mcp/#faq","mainEntity":[{"@type":"Question","name":"Is the MCP connector included in the beta?","acceptedAnswer":{"@type":"Answer","text":"Yes. Beta accounts can connect Claude at no extra cost. AI actions use your monthly AI credits, as they do in the studio."}},{"@type":"Question","name":"Can Claude post to LinkedIn for me?","acceptedAnswer":{"@type":"Answer","text":"No. Claude can create drafts and ask to put them on your calendar. A post goes to LinkedIn only after you confirm it yourself in Briopost."}},{"@type":"Question","name":"Do I need to copy an API key into Claude?","acceptedAnswer":{"@type":"Answer","text":"No. Claude signs in to Briopost and you choose Allow. A personal token is there for tools that can’t sign in."}},{"@type":"Question","name":"Can I turn the connection off?","acceptedAnswer":{"@type":"Answer","text":"Yes. Remove the connector in Claude, or revoke it in Briopost under Settings > AI connections & API."}}]}]}</script>
+</head>
+<body class="guide">
+<!--HEADER-->
+<script>(function(d){d.classList.add('js');var v;try{v=localStorage.getItem('bp-cta')}catch(e){}if(v!=='a'&&v!=='b'){v=Math.random()<.5?'a':'b';try{localStorage.setItem('bp-cta',v)}catch(e){}}d.setAttribute('data-cta',v)})(document.documentElement)</script>
+<style>.cta-b{display:none}html[data-cta="b"] .cta-a{display:none}html[data-cta="b"] .cta-b{display:inline}</style>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="src d5">
+<header class="site-head" id="top">
+  <div class="wrap head-row">
+    <a class="logo" href="/" aria-label="Briopost home"><img src="/assets/briopost-lockup-light.svg" alt="Briopost" width="150" height="29"></a>
+    <nav class="nav" aria-label="Main">
+      <ul>
+        <li><a href="/features/">Product</a></li>
+        <li><a href="/linkedin-carousel-templates/">Templates</a></li>
+        <li><a href="/#how">How it works</a></li>
+        <li><a href="/#plans">Plans</a></li>
+        <li><a href="/free-tools/">Free tools</a></li>
+      </ul>
+    </nav>
+    <div class="head-actions">
+      <a class="signin-link" href="https://my.briopost.com/">Sign in</a>
+      <a class="btn btn-spark btn-small" href="/#waitlist"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu-panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    </div>
+  </div>
+  <div class="menu-panel" id="menu-panel" hidden>
+    <nav aria-label="Menu">
+      <ul>
+        <li><a href="/features/">Product</a></li>
+        <li><a href="/linkedin-carousel-templates/">Templates</a></li>
+        <li><a href="/#how">How it works</a></li>
+        <li><a href="/#plans">Plans</a></li>
+        <li><a href="/free-tools/">Free tools</a></li>
+        <li><a href="https://my.briopost.com/">Sign in</a></li>
+      </ul>
+      <a class="btn btn-spark" href="/#waitlist"><span class="cta-a">Become a beta tester</span><span class="cta-b">Get my free beta account</span></a>
+    </nav>
+  </div>
+</header>
+</div>
+<!--/HEADER-->
+
+<main id="main" tabindex="-1">
+<header class="g-hero">
+  <div class="wrap">
+    <div class="g-hero-copy">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><span aria-current="page">Claude and MCP</span></li></ol></nav>
+      <p class="eyebrow">Works with Claude</p>
+      <h1>A LinkedIn post tool that works with Claude through MCP</h1>
+      <p class="lead g-lead">Briopost has a built-in MCP connector. Add it to Claude and ask Claude to draft LinkedIn carousels and posts in your brand, fill your calendar and tidy your media. Nothing goes to LinkedIn until you confirm it in Briopost.</p>
+      <div class="g-actions">
+        <a class="btn btn-spark" href="/#waitlist">Become a beta tester</a>
+        <a class="btn btn-ghost" href="#connect">How to connect</a>
+      </div>
+      <p class="g-meta">Free beta, by invitation. Nothing posts without your OK.</p>
+    </div>
+  </div>
+</header>
+
+<section class="section g-section" id="what" aria-labelledby="what-title">
+  <div class="wrap g-prose g-narrow">
+    <h2 id="what-title">What Claude can do in Briopost</h2>
+    <p>MCP (Model Context Protocol) is the open standard AI assistants use to work with other tools. Once Claude is connected to your Briopost account, you can ask it in plain words to:</p>
+    <ul>
+      <li>draft carousels, text posts, graphics and polls in your brand kit and your own voice;</li>
+      <li>edit a carousel slide by slide: the text, the style, the pictures and the order;</li>
+      <li>upload and reuse your own images;</li>
+      <li>plan a run of posts and put drafts on your calendar;</li>
+      <li>export a carousel as a PDF or images;</li>
+      <li>check how many AI credits you have left.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section g-section" id="connect" aria-labelledby="connect-title">
+  <div class="wrap g-prose g-narrow">
+    <h2 id="connect-title">How to connect Claude</h2>
+    <ol class="g-steps">
+      <li><h3>Get a beta account</h3><p>Briopost is in a free beta, by invitation. <a href="/#waitlist">Ask to join</a> on the home page.</p></li>
+      <li><h3>Add the connector</h3><p>In Claude, add a custom connector with this address: <code>https://my.briopost.com/mcp</code></p></li>
+      <li><h3>Sign in and allow</h3><p>Claude opens Briopost’s sign-in page. Sign in and choose Allow. No key to copy.</p></li>
+      <li><h3>Ask</h3><p>For example: “Make a five-slide carousel from my notes on hiring, in my brand kit, and put it on Thursday’s calendar.”</p></li>
+    </ol>
+    <p>Other assistants that support remote MCP connectors can use the same address. Tools that can’t sign in can use a personal token from Settings &gt; AI connections &amp; API.</p>
+  </div>
+</section>
+
+<section class="section g-section" id="safe" aria-labelledby="safe-title">
+  <div class="wrap g-prose g-narrow">
+    <h2 id="safe-title">What Claude can’t do</h2>
+    <ul>
+      <li><b>It can’t publish.</b> Claude can draft and ask to schedule, but every post waits until you confirm it in Briopost. <a href="/never/">See what we never do</a>.</li>
+      <li><b>It asks before it spends.</b> Each AI action shows its cost first. Larger ones, public share links and calendar changes wait for your click in Briopost.</li>
+      <li><b>It has a spending limit.</b> Each connection has a monthly AI spend limit, $5 unless you change it in Settings &gt; AI connections &amp; API.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section section-faq" id="faq" aria-labelledby="faq-title">
+  <div class="wrap faq-grid">
+    <div class="section-head">
+      <p class="eyebrow">Questions</p>
+      <h2 id="faq-title">Claude and MCP questions</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Is the MCP connector included in the beta?</summary>
+        <p>Yes. Beta accounts can connect Claude at no extra cost. AI actions use your monthly AI credits, as they do in the studio.</p>
+      </details>
+      <details>
+        <summary>Can Claude post to LinkedIn for me?</summary>
+        <p>No. Claude can create drafts and ask to put them on your calendar. A post goes to LinkedIn only after you confirm it yourself in Briopost.</p>
+      </details>
+      <details>
+        <summary>Do I need to copy an API key into Claude?</summary>
+        <p>No. Claude signs in to Briopost and you choose Allow. A personal token is there for tools that can’t sign in.</p>
+      </details>
+      <details>
+        <summary>Can I turn the connection off?</summary>
+        <p>Yes. Remove the connector in Claude, or revoke it in Briopost under Settings &gt; AI connections &amp; API.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section g-related" aria-labelledby="related-title">
+  <div class="wrap">
+    <h2 id="related-title" class="g-related-title">Read next</h2>
+    <ul class="g-related-list">
+      <li><a href="/linkedin-carousel-maker/"><span class="g-related-name">LinkedIn carousel maker</span><span class="g-related-text">Carousels in your brand.</span></a></li>
+      <li><a href="/linkedin-content-calendar/"><span class="g-related-name">LinkedIn content calendar</span><span class="g-related-text">See which drafts need your OK.</span></a></li>
+      <li><a href="/taplio-alternative/"><span class="g-related-name">Taplio alternative</span><span class="g-related-text">How Briopost compares.</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section g-cta" aria-labelledby="cta-title">
+  <div class="wrap"><div class="g-cta-inner">
+    <div class="section-head">
+      <p class="eyebrow">Free beta, by invitation</p>
+      <h2 id="cta-title">Become a beta tester.</h2>
+      <p class="lead">Leave your first name and email on the home page. We confirm your email, and your free beta account is ready.</p>
+    </div>
+    <div class="g-cta-side">
+      <ul class="ticks">
+        <li>Free during the beta, AI credits included.</li>
+        <li>Works with Claude through MCP.</li>
+        <li>Nothing posts without your OK.</li>
+      </ul>
+      <a class="btn btn-spark g-cta-btn" href="/#waitlist">Become a beta tester</a>
+      <p class="signin">Already a beta tester? <a href="https://my.briopost.com/">Sign in</a></p>
+    </div>
+  </div></div>
+</section>
+</main>
+
+<!--FOOTER-->
+<div class="src d6">
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand">
+      <a href="/"><img src="/assets/briopost-lockup.svg" width="156" height="30" alt="Briopost home" loading="lazy" decoding="async"></a>
+      <p>Post with brio.</p>
+    </div>
+    <nav class="foot-col" aria-labelledby="f-pages"><p class="foot-h" id="f-pages">Briopost</p><ul>
+      <li><a href="/features/">Everything Briopost does</a></li>
+      <li><a href="/#how">How it works</a></li>
+      <li><a href="/#plans">Plans</a></li>
+      <li><a href="/#faq">Questions</a></li>
+      <li><a href="/linkedin-carousel-templates/">Templates</a></li>
+      <li><a href="/#waitlist">Become a beta tester</a></li>
+    </ul></nav>
+    <nav class="foot-col foot-col-guides" aria-labelledby="f-guides"><p class="foot-h" id="f-guides">Guides</p><ul>
+      <li><a href="/linkedin-carousel-maker/">LinkedIn carousel maker</a></li>
+      <li><a href="/how-to-make-a-linkedin-carousel/">How to make a LinkedIn carousel</a></li>
+      <li><a href="/linkedin-carousel-size/">LinkedIn carousel size</a></li>
+      <li><a href="/how-to-choose-a-linkedin-carousel-tool/">How to choose a carousel tool</a></li>
+      <li><a href="/how-to-post-a-pdf-carousel-on-linkedin/">Post a PDF carousel</a></li>
+      <li><a href="/pdf-to-linkedin-carousel/">PDF to carousel</a></li>
+      <li><a href="/blog-to-linkedin-carousel/">Blog post to carousel</a></li>
+      <li><a href="/notes-to-linkedin-carousel/">Notes to carousel</a></li>
+      <li><a href="/linkedin-post-generator/">LinkedIn post generator</a></li>
+      <li><a href="/linkedin-content-calendar/">LinkedIn content calendar</a></li>
+      <li><a href="/linkedin-post-approval/">LinkedIn post approval</a></li>
+      <li><a href="/linkedin-mcp/">Claude and MCP</a></li>
+      <li><a href="/linkedin-brand-kit/">LinkedIn brand kit</a></li>
+      <li><a href="/linkedin-graphics/">LinkedIn graphics</a></li>
+      <li><a href="/linkedin-polls/">LinkedIn polls</a></li>
+      <li><a href="/linkedin-post-formatting/">LinkedIn post formatting</a></li>
+      <li><a href="/linkedin-personal-branding/">LinkedIn personal branding</a></li>
+      <li><a href="/linkedin-hook-examples/">LinkedIn hook examples</a></li>
+      <li><a href="/linkedin-post-ideas/">LinkedIn post ideas</a></li>
+      <li><a href="/linkedin-content-calendar-template/">Content calendar template</a></li>
+      <li><a href="/best-linkedin-carousel-makers/">Best carousel makers</a></li>
+      <li><a href="/briopost-vs-canva/">Briopost vs Canva</a></li>
+      <li><a href="/taplio-alternative/">Taplio alternative</a></li>
+      <li><a href="/aicarousels-alternative/">aiCarousels alternative</a></li>
+      <li><a href="/contentdrips-alternative/">Contentdrips alternative</a></li>
+    </ul></nav>
+    <nav class="foot-col" aria-labelledby="f-tools"><p class="foot-h" id="f-tools">Free tools</p><ul>
+      <li><a href="/free-tools/">All free tools</a></li>
+      <li><a href="/free-tools/linkedin-post-formatter/">LinkedIn post formatter</a></li>
+      <li><a href="/free-tools/linkedin-carousel-size-checker/">Carousel size checker</a></li>
+      <li><a href="/free-tools/linkedin-hook-preview/">LinkedIn hook preview</a></li>
+      <li><a href="/free-tools/carousel-slide-planner/">Carousel slide planner</a></li>
+      <li><a href="/free-tools/brand-color-contrast-checker/">Brand color contrast checker</a></li>
+      <li><a href="/free-tools/carousel-tool-scorecard/">Carousel tool scorecard</a></li>
+    </ul></nav>
+    <nav class="foot-col" aria-labelledby="f-for"><p class="foot-h" id="f-for">Made for</p><ul>
+      <li><a href="/for/consultants-and-coaches/">Consultants and coaches</a></li>
+      <li><a href="/for/founders-and-business-owners/">Founders and business owners</a></li>
+      <li><a href="/for/marketers-and-agencies/">Marketers and agencies</a></li>
+      <li><a href="/for/job-seekers/">Job seekers</a></li>
+    </ul></nav>
+    <nav class="foot-col" aria-labelledby="f-legal"><p class="foot-h" id="f-legal">Legal and contact</p><ul>
+      <li><a href="/privacy/">Privacy</a></li>
+      <li><a href="/terms/">Terms</a></li>
+      <li><a href="/email-policy/">Email</a></li>
+      <li><a href="/never/">What we never do</a></li>
+      <li><a href="/contact/">Contact</a></li>
+      <li><!--email_off--><a href="mailto:info@briopost.com">info@briopost.com</a><!--/email_off--></li>
+    </ul></nav>
+  </div>
+  <div class="wrap foot-base">
+    <p class="fine">© 2026 Briopost LLC · Post with brio.</p>
+    <p class="fine fine-quiet">Independent of LinkedIn. Not affiliated with or endorsed by LinkedIn.</p>
+  </div>
+</footer>
+</div>
+<script src="/assets/site.js?v=2026-11-25b" defer></script>
+<!--/FOOTER-->
+</body>
+</html>
