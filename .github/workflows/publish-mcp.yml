@@ -7,7 +7,8 @@ name: Publish to the MCP Registry
 # Ownership of the com.briopost namespace is proved over HTTP: the registry
 # reads the public key at https://briopost.com/.well-known/mcp-registry-auth,
 # and this job signs with the matching private key, kept in the repository
-# secret MCP_PRIVATE_KEY (hex Ed25519 seed). To replace the key, write a new
+# secret MCP_PRIVATE_KEY (hex Ed25519 seed, passed with --private-key:
+# mcp-publisher v1.7.9 does not read the MCP_PRIVATE_KEY variable). To replace the key, write a new
 # public key to that file and the new private key to the secret together.
 #
 # Runs when server.json changes on main, or by hand. Bump "version" in
@@ -63,7 +64,7 @@ jobs:
       - name: Authenticate as briopost.com
         env:
           MCP_PRIVATE_KEY: ${{ secrets.MCP_PRIVATE_KEY }}
-        run: ./mcp-publisher login http --domain briopost.com
+        run: ./mcp-publisher login http --domain briopost.com --private-key "$MCP_PRIVATE_KEY"
 
       - name: Publish
         run: ./mcp-publisher publish
