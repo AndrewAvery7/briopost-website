@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.briopost/briopost",
+  "title": "Briopost",
+  "description": "LinkedIn post studio: draft carousels and posts in your brand. Nothing posts without your OK.",
+  "websiteUrl": "https://briopost.com/linkedin-mcp/",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://my.briopost.com/mcp"
+    }
+  ]
+}
